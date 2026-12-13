@@ -144,38 +144,90 @@ public class MainActivity extends Activity {
 
     void loadAnime() {
         new Thread(() -> {
-            HttpURLConnection c=null;
+            HttpURLConnection c = null;
             try {
-                URL url=new URL("https://api.jikan.moe/v4/top/anime?limit=25");
-                c=(HttpURLConnection)url.openConnection();
-                c.setRequestMethod("GET");
-                c.setConnectTimeout(12000);
-                c.setReadTimeout(12000);
+                String gql =
+                    "query { Page(page:1, perPage:25) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres } } }";
 
-                BufferedReader r=new BufferedReader(
-                    new InputStreamReader(c.getInputStream()));
-                StringBuilder out=new StringBuilder();
-                String line;
-                while((line=r.readLine())!=null) out.append(line);
-                r.close();
+                JSONObject payload = new JSONObject();
+                payload.put("query", gql);
 
-                JSONArray data=new JSONObject(out.toString()).getJSONArray("data");
-                ArrayList<Anime> result=new ArrayList<>();
+                c = (HttpURLConnection) new URL(
+                    "https://graphql.anilist.co"
+                ).openConnection();
 
-                for(int i=0;i<data.length();i++) {
-                    JSONObject a=data.getJSONObject(i);
-                    String title=a.optString("title","Anime");
-                    String image=a.getJSONObject("images")
-                        .getJSONObject("jpg").optString("large_image_url","");
-                    String synopsis=a.optString("synopsis","Sinopsis belum tersedia.");
-                    String score=a.optString("score","-");
-                    String ep=a.optString("episodes","?");
-                    JSONArray gs=a.optJSONArray("genres");
-                    String genre="Anime";
-                    if(gs!=null && gs.length()>0)
-                        genre=gs.getJSONObject(0).optString("name","Anime");
+                c.setRequestMethod("POST");
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(20000);
+                c.setDoOutput(true);
+                c.setRequestProperty(
+                    "Content-Type", "application/json"
+                );
+                c.setRequestProperty("Accept", "application/json");
 
-                    result.add(new Anime(title,image,score,ep,genre,synopsis));
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int status = c.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                    ? c.getInputStream() : c.getErrorStream();
+
+                if (stream == null) {
+                    throw new Exception("HTTP " + status);
+                }
+
+                StringBuilder out = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        out.append(line);
+                    }
+                }
+
+                if (status < 200 || status >= 300) {
+                    throw new Exception("Server HTTP " + status);
+                }
+
+                JSONObject response = new JSONObject(out.toString());
+                JSONObject data = response.getJSONObject("data");
+                JSONArray items = data.getJSONObject("Page")
+                    .getJSONArray("media");
+
+                ArrayList<Anime> result = new ArrayList<>();
+
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject a = items.getJSONObject(i);
+                    JSONObject titles = a.getJSONObject("title");
+
+                    String name = titles.optString("english", "");
+                    if (name.trim().isEmpty()) {
+                        name = titles.optString("romaji", "Anime");
+                    }
+
+                    String image = a.getJSONObject("coverImage")
+                        .optString("large", "");
+
+                    String synopsis = a.optString(
+                        "description", "Sinopsis belum tersedia."
+                    );
+
+                    String score = a.isNull("averageScore")
+                        ? "-" : String.valueOf(a.getInt("averageScore"));
+
+                    String episodes = a.isNull("episodes")
+                        ? "?" : String.valueOf(a.getInt("episodes"));
+
+                    String genre = "Anime";
+                    JSONArray genres = a.optJSONArray("genres");
+                    if (genres != null && genres.length() > 0) {
+                        genre = genres.optString(0, "Anime");
+                    }
+
+                    result.add(new Anime(
+                        name, image, score, episodes, genre, synopsis
+                    ));
                 }
 
                 handler.post(() -> {
@@ -184,17 +236,18 @@ public class MainActivity extends Activity {
                     home();
                 });
 
-            } catch(Exception e) {
+            } catch (Exception e) {
                 handler.post(() -> {
-                    if(content!=null) {
-                        heading("Katalog belum tersedia");
-                        content.addView(label(
-                            "Periksa koneksi internet lalu coba buka ulang aplikasi.",
-                            14,Color.LTGRAY));
-                    }
+                    home();
+                    content.removeAllViews();
+                    heading("Katalog gagal dimuat");
+                    content.addView(label(
+                        "Periksa koneksi internet lalu buka ulang aplikasi.",
+                        14, Color.LTGRAY
+                    ));
                 });
             } finally {
-                if(c!=null) c.disconnect();
+                if (c != null) c.disconnect();
             }
         }).start();
     }
