@@ -253,10 +253,27 @@ public class MainActivity extends Activity {
     }
 
     void showCatalog() {
-        if(content==null)return;
-        content.removeAllViews();
-        heading("🔥 Top Anime");
-        for(Anime a:catalog) addCard(a);
+        if (content == null) return;
+
+        if (content.getChildCount() > 3) {
+            content.removeViews(3, content.getChildCount() - 3);
+        }
+
+        for (int i = content.getChildCount() - 1; i >= 3; i--) {
+            content.removeViewAt(i);
+        }
+
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (content.getChildAt(i) instanceof TextView) {
+                TextView t = (TextView) content.getChildAt(i);
+                if (t.getText().toString().equals("Memuat katalog anime...")) {
+                    content.removeViewAt(i);
+                    break;
+                }
+            }
+        }
+
+        for (Anime a : catalog) addCard(a);
     }
 
     void addCard(Anime a) {
@@ -303,11 +320,20 @@ public class MainActivity extends Activity {
     }
 
     void showSearch(String q) {
-        content.removeAllViews();
-        heading("Search Results");
-        for(Anime a:catalog) {
-            if(a.title.toLowerCase().contains(q.toLowerCase()))
+        if (content == null || content.getChildCount() < 3) return;
+
+        if (content.getChildCount() > 3) {
+            content.removeViews(3, content.getChildCount() - 3);
+        }
+
+        TextView h = (TextView) content.getChildAt(2);
+        h.setText(q.trim().isEmpty() ? "🔥 Top Anime" : "Search Results");
+
+        for (Anime a : catalog) {
+            if (q.trim().isEmpty() ||
+                a.title.toLowerCase().contains(q.toLowerCase())) {
                 addCard(a);
+            }
         }
     }
 
