@@ -209,9 +209,14 @@ public class MainActivity extends Activity {
                     String image = a.getJSONObject("coverImage")
                         .optString("large", "");
 
-                    String synopsis = a.optString(
+                    String rawSynopsis = a.optString(
                         "description", "Sinopsis belum tersedia."
                     );
+                    String synopsis = android.text.Html
+                        .fromHtml(rawSynopsis).toString()
+                        .replace("\\u00a0", " ")
+                        .replaceAll("\\s+", " ")
+                        .trim();
 
                     String score = a.isNull("averageScore")
                         ? "-" : String.valueOf(a.getInt("averageScore"));
