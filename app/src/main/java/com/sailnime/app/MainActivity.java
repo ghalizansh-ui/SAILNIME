@@ -1,332 +1,328 @@
-
 package com.sailnime.app;
 
 import android.app.*;
 import android.os.*;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.*;
+import android.graphics.drawable.*;
 import android.view.*;
-import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.*;
 import android.widget.*;
 import android.text.*;
+import org.json.*;
+import java.net.*;
+import java.io.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
 
+    int bg = Color.rgb(12,10,20);
+    int panel = Color.rgb(29,23,42);
+    int purple = Color.rgb(180,100,255);
     LinearLayout root, content;
     EditText search;
-    int purple = Color.rgb(170, 90, 255);
-    int white = Color.WHITE;
-    int dark = Color.rgb(13, 10, 23);
-
-    String[] anime = {
-        "Solo Leveling", "Frieren",
-        "Black Clover", "Demon Slayer",
-        "Jujutsu Kaisen", "One Piece",
-        "Naruto", "Attack on Titan",
-        "Re:Zero", "Vinland Saga"
-    };
-
-    String[] genres = {
-        "Semua", "Action", "Fantasy",
-        "Adventure", "Drama", "Comedy"
-    };
-
+    Handler handler = new Handler();
+    ArrayList<Anime> catalog = new ArrayList<>();
     HashSet<String> bookmarks = new HashSet<>();
+    HashSet<String> history = new HashSet<>();
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(dark);
-        getWindow().setNavigationBarColor(dark);
+    class Anime {
+        String title, image, synopsis;
+        String score, episodes, genre;
 
-        bookmarks = new HashSet<>(
-            getSharedPreferences("SAILNIME", 0)
-            .getStringSet("bookmarks", new HashSet<>())
-        );
-
-        showHome();
+        Anime(String t, String i, String s, String ep, String g, String sy) {
+            title=t; image=i; score=s; episodes=ep; genre=g; synopsis=sy;
+        }
     }
 
-    GradientDrawable bg(int color, int radius) {
+    @Override
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+
+        bookmarks = new HashSet<>(getPreferences(0)
+            .getStringSet("bookmarks", new HashSet<>()));
+        history = new HashSet<>(getPreferences(0)
+            .getStringSet("history", new HashSet<>()));
+
+        home();
+        loadAnime();
+    }
+
+    GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(radius);
         return d;
     }
 
-    TextView text(String value, int size, int color) {
+    TextView label(String s, int size, int color) {
         TextView t = new TextView(this);
-        t.setText(value);
+        t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setTypeface(null, Typeface.BOLD);
+        t.setTypeface(null, 1);
         return t;
     }
 
-    LinearLayout column() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(1);
-        return l;
-    }
+    void start(String subtitle) {
+        root = new LinearLayout(this);
+        root.setOrientation(1);
+        root.setPadding(18,16,18,8);
+        root.setBackgroundColor(bg);
 
-    LinearLayout row() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(0);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        return l;
-    }
-
-    void setup(String title) {
-        root = column();
-        root.setBackgroundColor(dark);
-        root.setPadding(18, 18, 18, 10);
-
-        TextView logo = text("SAILNIME", 25, purple);
+        TextView logo = label("SAILNIME ✦",25,purple);
         root.addView(logo);
 
-        TextView subtitle = text(title, 15, white);
-        subtitle.setPadding(0, 12, 0, 14);
-        root.addView(subtitle);
+        TextView sub = label(subtitle,13,Color.LTGRAY);
+        sub.setPadding(0,5,0,12);
+        root.addView(sub);
 
         ScrollView scroll = new ScrollView(this);
-        content = column();
+        content = new LinearLayout(this);
+        content.setOrientation(1);
         scroll.addView(content);
-        root.addView(scroll,
-            new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
-        LinearLayout nav = row();
+        LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        String[] names = {"Home", "Explore", "Bookmark", "Profil"};
+        String[] names={"Home","Explore","Bookmark","History"};
 
-        for (String name : names) {
-            TextView item = text(name, 12, purple);
+        for(String n:names) {
+            TextView item=label(n,12,purple);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(10, 16, 10, 16);
-            nav.addView(item,
-                new LinearLayout.LayoutParams(0, -2, 1));
-            item.setOnClickListener(v -> navigate(name));
+            item.setPadding(4,16,4,16);
+            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            item.setOnClickListener(v -> navigate(n));
         }
 
         root.addView(nav);
         setContentView(root);
     }
 
-    void heading(String title) {
-        TextView t = text(title, 19, white);
-        t.setPadding(0, 20, 0, 12);
+    void heading(String s) {
+        TextView t=label(s,19,Color.WHITE);
+        t.setPadding(0,20,0,12);
         content.addView(t);
     }
 
-    void showHome() {
-        setup("Discover your next anime");
+    void home() {
+        start("Discover your next adventure");
 
-        TextView banner = text(
-            "ANIME OF THE DAY\n\nSOLO LEVELING\n\nDiscover a world beyond limits.",
-            23, white
-        );
-        banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(20, 25, 20, 25);
-        banner.setBackground(bg(
-            Color.rgb(76, 30, 120), 22
-        ));
-        content.addView(banner);
+        TextView hero=label(
+            "ANIME UNIVERSE\n\nYour next favorite anime awaits.\n\n✦ EXPLORE NOW",
+            22,Color.WHITE);
+        hero.setPadding(20,25,20,25);
+        hero.setBackground(shape(Color.rgb(76,34,112),22));
+        content.addView(hero);
 
-        search = new EditText(this);
+        search=new EditText(this);
         search.setSingleLine(true);
-        search.setHint("Cari anime...");
+        search.setHint("Search anime...");
         search.setHintTextColor(Color.LTGRAY);
-        search.setTextColor(white);
-        search.setBackground(bg(
-            Color.rgb(38, 30, 50), 18
-        ));
-        search.setPadding(16, 12, 16, 12);
-        LinearLayout.LayoutParams sp =
-            new LinearLayout.LayoutParams(-1, -2);
-        sp.topMargin = 18;
-        content.addView(search, sp);
+        search.setTextColor(Color.WHITE);
+        search.setPadding(15,12,15,12);
+        search.setBackground(shape(panel,16));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.topMargin=16;
+        content.addView(search,p);
 
-        heading("Trending Anime");
-        addAnimeList(anime);
+        heading("🔥 Top Anime");
+        TextView loading=label("Memuat katalog anime...",14,Color.LTGRAY);
+        content.addView(loading);
 
         search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(
-                CharSequence s, int a, int c, int f) {}
-            public void onTextChanged(
-                CharSequence s, int start, int before, int count) {
-                filterAnime(s.toString());
+            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+            public void onTextChanged(CharSequence s,int a,int b,int c) {
+                showSearch(s.toString());
             }
-            public void afterTextChanged(Editable e) {}
+            public void afterTextChanged(Editable e){}
         });
+
+        if(!catalog.isEmpty()) showCatalog();
     }
 
-    void addAnimeList(String[] list) {
-        for (String name : list) {
-            addAnimeCard(name);
-        }
+    void loadAnime() {
+        new Thread(() -> {
+            HttpURLConnection c=null;
+            try {
+                URL url=new URL("https://api.jikan.moe/v4/top/anime?limit=25");
+                c=(HttpURLConnection)url.openConnection();
+                c.setRequestMethod("GET");
+                c.setConnectTimeout(12000);
+                c.setReadTimeout(12000);
+
+                BufferedReader r=new BufferedReader(
+                    new InputStreamReader(c.getInputStream()));
+                StringBuilder out=new StringBuilder();
+                String line;
+                while((line=r.readLine())!=null) out.append(line);
+                r.close();
+
+                JSONArray data=new JSONObject(out.toString()).getJSONArray("data");
+                ArrayList<Anime> result=new ArrayList<>();
+
+                for(int i=0;i<data.length();i++) {
+                    JSONObject a=data.getJSONObject(i);
+                    String title=a.optString("title","Anime");
+                    String image=a.getJSONObject("images")
+                        .getJSONObject("jpg").optString("large_image_url","");
+                    String synopsis=a.optString("synopsis","Sinopsis belum tersedia.");
+                    String score=a.optString("score","-");
+                    String ep=a.optString("episodes","?");
+                    JSONArray gs=a.optJSONArray("genres");
+                    String genre="Anime";
+                    if(gs!=null && gs.length()>0)
+                        genre=gs.getJSONObject(0).optString("name","Anime");
+
+                    result.add(new Anime(title,image,score,ep,genre,synopsis));
+                }
+
+                handler.post(() -> {
+                    catalog.clear();
+                    catalog.addAll(result);
+                    home();
+                });
+
+            } catch(Exception e) {
+                handler.post(() -> {
+                    if(content!=null) {
+                        heading("Katalog belum tersedia");
+                        content.addView(label(
+                            "Periksa koneksi internet lalu coba buka ulang aplikasi.",
+                            14,Color.LTGRAY));
+                    }
+                });
+            } finally {
+                if(c!=null) c.disconnect();
+            }
+        }).start();
     }
 
-    void addAnimeCard(String name) {
-        LinearLayout card = row();
-        card.setPadding(15, 15, 15, 15);
-        card.setBackground(bg(
-            Color.rgb(30, 24, 42), 18
-        ));
+    void showCatalog() {
+        if(content==null)return;
+        content.removeAllViews();
+        heading("🔥 Top Anime");
+        for(Anime a:catalog) addCard(a);
+    }
 
-        LinearLayout.LayoutParams cp =
-            new LinearLayout.LayoutParams(-1, -2);
-        cp.bottomMargin = 10;
-        content.addView(card, cp);
+    void addCard(Anime a) {
+        LinearLayout card=new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(10,10,10,10);
+        card.setBackground(shape(panel,16));
 
-        TextView poster = text("✦", 30, purple);
-        poster.setGravity(Gravity.CENTER);
-        poster.setBackground(bg(
-            Color.rgb(65, 35, 95), 14
-        ));
-        card.addView(poster,
-            new LinearLayout.LayoutParams(75, 90));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+        cp.bottomMargin=10;
+        content.addView(card,cp);
 
-        LinearLayout info = column();
-        info.setPadding(14, 0, 0, 0);
-        card.addView(info,
-            new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView poster=new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackground(shape(Color.rgb(60,40,80),12));
+        card.addView(poster,new LinearLayout.LayoutParams(88,118));
+        loadImage(a.image,poster);
 
-        info.addView(text(name, 16, white));
-        info.addView(text("Anime • Sub / Dub", 12, Color.LTGRAY));
+        LinearLayout info=new LinearLayout(this);
+        info.setOrientation(1);
+        info.setPadding(12,0,0,0);
+        card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
 
-        TextView detail = text("LIHAT DETAIL  ›", 11, purple);
-        detail.setPadding(0, 12, 0, 0);
+        info.addView(label(a.title,15,Color.WHITE));
+        info.addView(label("★ "+a.score+"  •  "+a.episodes+" eps",12,purple));
+        info.addView(label(a.genre,12,Color.LTGRAY));
+
+        TextView detail=label("LIHAT DETAIL  ›",11,purple);
+        detail.setPadding(0,12,0,0);
         info.addView(detail);
 
-        card.setOnClickListener(v -> showDetail(name));
+        card.setOnClickListener(v -> showDetail(a));
     }
 
-    void filterAnime(String query) {
-        content.removeAllViews();
-        heading("Hasil pencarian");
+    void loadImage(String address,ImageView target) {
+        if(address.isEmpty())return;
+        new Thread(() -> {
+            try {
+                URL url=new URL(address);
+                Bitmap bitmap=BitmapFactory.decodeStream(url.openStream());
+                handler.post(() -> target.setImageBitmap(bitmap));
+            } catch(Exception ignored){}
+        }).start();
+    }
 
-        for (String name : anime) {
-            if (name.toLowerCase().contains(
-                query.toLowerCase())) {
-                addAnimeCard(name);
-            }
+    void showSearch(String q) {
+        content.removeAllViews();
+        heading("Search Results");
+        for(Anime a:catalog) {
+            if(a.title.toLowerCase().contains(q.toLowerCase()))
+                addCard(a);
         }
     }
 
-    void showDetail(String name) {
-        setup("Anime Detail");
+    void showDetail(Anime a) {
+        history.add(a.title);
+        save();
 
-        TextView title = text(name, 27, white);
-        title.setPadding(0, 25, 0, 15);
-        content.addView(title);
+        start("Anime Details");
 
-        content.addView(text(
-            "Informasi anime dan daftar episode.",
-            14, Color.LTGRAY
-        ));
+        ImageView poster=new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        content.addView(poster,new LinearLayout.LayoutParams(-1,230));
+        loadImage(a.image,poster);
 
-        Button bookmark = new Button(this);
-        bookmark.setText(
-            bookmarks.contains(name)
-            ? "Hapus Bookmark" : "Tambah Bookmark"
-        );
+        heading(a.title);
+        content.addView(label(
+            "★ "+a.score+"    •    "+a.episodes+" Episodes",
+            14,purple));
+        heading("Synopsis");
+        TextView synopsis=label(a.synopsis,14,Color.LTGRAY);
+        synopsis.setTypeface(null,0);
+        content.addView(synopsis);
+
+        Button bookmark=new Button(this);
+        bookmark.setText(bookmarks.contains(a.title)
+            ?"Hapus Bookmark":"Tambah Bookmark");
         content.addView(bookmark);
-
         bookmark.setOnClickListener(v -> {
-            if (bookmarks.contains(name)) {
-                bookmarks.remove(name);
-            } else {
-                bookmarks.add(name);
-            }
-
-            getSharedPreferences("SAILNIME", 0)
-                .edit()
-                .putStringSet("bookmarks",
-                    new HashSet<>(bookmarks))
-                .apply();
-
-            showDetail(name);
+            if(bookmarks.contains(a.title)) bookmarks.remove(a.title);
+            else bookmarks.add(a.title);
+            save();
+            showDetail(a);
         });
 
-        heading("Daftar Episode");
+        heading("Episodes");
+        content.addView(label(
+            "Daftar episode dan pemutar resmi akan diintegrasikan berikutnya.",
+            13,Color.LTGRAY));
+    }
 
-        for (int i = 1; i <= 12; i++) {
-            final int episode = i;
-            TextView ep = text(
-                "Episode " + i + "     ▶",
-                15, white
-            );
-            ep.setPadding(15, 18, 15, 18);
-            ep.setBackground(bg(
-                Color.rgb(35, 28, 46), 14
-            ));
-
-            LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(-1, -2);
-            p.bottomMargin = 8;
-            content.addView(ep, p);
-
-            ep.setOnClickListener(v ->
-                new AlertDialog.Builder(this)
-                    .setTitle("Episode " + episode)
-                    .setMessage(
-                        "Sumber video resmi belum dihubungkan."
-                    )
-                    .setPositiveButton("OK", null)
-                    .show()
-            );
+    void showList(String title,HashSet<String> names) {
+        start(title);
+        heading(title);
+        for(String n:names) {
+            for(Anime a:catalog) {
+                if(a.title.equals(n)) addCard(a);
+            }
         }
+    }
+
+    void save() {
+        getPreferences(0).edit()
+            .putStringSet("bookmarks",new HashSet<>(bookmarks))
+            .putStringSet("history",new HashSet<>(history))
+            .apply();
     }
 
     void navigate(String name) {
-        switch (name) {
-            case "Home":
-                showHome();
-                break;
-            case "Explore":
-                showExplore();
-                break;
-            case "Bookmark":
-                showBookmarks();
-                break;
-            case "Profil":
-                showProfile();
-                break;
+        if(name.equals("Home")) {
+            home();
+        } else if(name.equals("Explore")) {
+            start("Explore Anime");
+            heading("Discover");
+            showCatalog();
+        } else if(name.equals("Bookmark")) {
+            showList("My Bookmark",bookmarks);
+        } else if(name.equals("History")) {
+            showList("Watch History",history);
         }
-    }
-
-    void showExplore() {
-        setup("Explore Anime");
-        heading("Genre");
-
-        for (String genre : genres) {
-            TextView g = text(genre, 15, purple);
-            g.setPadding(12, 12, 12, 12);
-            content.addView(g);
-            g.setOnClickListener(v -> {
-                content.removeAllViews();
-                heading("Anime " + genre);
-                addAnimeList(anime);
-            });
-        }
-    }
-
-    void showBookmarks() {
-        setup("My Bookmark");
-        heading("Anime Tersimpan");
-        for (String name : new ArrayList<>(bookmarks)) {
-            addAnimeCard(name);
-        }
-    }
-
-    void showProfile() {
-        setup("Profile");
-        heading("SAILNIME MEMBER");
-        content.addView(text(
-            "Selamat datang di SAILNIME V4.",
-            15, Color.LTGRAY
-        ));
     }
 }
-
