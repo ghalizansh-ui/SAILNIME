@@ -7,7 +7,7 @@
         android:allowBackup="true"
         android:label="SAILNIME"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
 
         <receiver
             android:name=".AnimeNotificationReceiver"
