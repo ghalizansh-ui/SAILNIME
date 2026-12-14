@@ -640,6 +640,11 @@ content.addView(xpProgress, xpParams);
 
         affinityButton.setOnClickListener(v -> affinityScreen());
 
+        Button creatorButton = new Button(this);
+        creatorButton.setText("✦ CREATOR STUDIO");
+        content.addView(creatorButton);
+        creatorButton.setOnClickListener(v -> creatorDashboard());
+
         // PROFILE TABS
         LinearLayout tabs = new LinearLayout(this);
         tabs.setGravity(Gravity.CENTER);
@@ -726,6 +731,156 @@ content.addView(xpProgress, xpParams);
     }
 
 
+
+
+    void creatorDashboard() {
+        start("Creator Studio");
+        heading("✦ CREATOR DASHBOARD");
+
+        if (auth.getCurrentUser() == null) {
+            content.addView(label(
+                "Silakan login untuk menggunakan Creator Studio.",
+                14, Color.LTGRAY
+            ));
+            return;
+        }
+
+        String uid = auth.getCurrentUser().getUid();
+
+        TextView info = label(
+            "Kelola anime original dan episode buatanmu di sini.",
+            14, Color.LTGRAY
+        );
+        content.addView(info);
+
+        Button addAnime = new Button(this);
+        addAnime.setText("＋ TAMBAH ANIME");
+        content.addView(addAnime);
+
+        heading("ANIME MILIKMU");
+
+        LinearLayout animeList = new LinearLayout(this);
+        animeList.setOrientation(LinearLayout.VERTICAL);
+        content.addView(animeList);
+
+        Runnable loadAnime = () -> {
+            animeList.removeAllViews();
+
+            db.collection("creatorAnime")
+                .whereEqualTo("ownerId", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    animeList.removeAllViews();
+
+                    if (snapshot.isEmpty()) {
+                        animeList.addView(label(
+                            "Belum ada anime. Tambahkan karya pertamamu!",
+                            14, Color.LTGRAY
+                        ));
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        String title = doc.getString("title");
+                        String status = doc.getString("status");
+
+                        LinearLayout card = new LinearLayout(this);
+                        card.setOrientation(LinearLayout.VERTICAL);
+                        card.setPadding(16, 14, 16, 14);
+                        card.setBackground(shape(panel, 18));
+
+                        TextView animeTitle = label(
+                            title == null ? "Tanpa judul" : title,
+                            17, Color.WHITE
+                        );
+
+                        TextView animeStatus = label(
+                            "Status: " +
+                            (status == null ? "pending" : status),
+                            12, purple
+                        );
+
+                        card.addView(animeTitle);
+                        card.addView(animeStatus);
+
+                        LinearLayout.LayoutParams params =
+                            new LinearLayout.LayoutParams(-1, -2);
+                        params.setMargins(0, 8, 0, 8);
+                        animeList.addView(card, params);
+                    }
+                })
+                .addOnFailureListener(e ->
+                    Toast.makeText(
+                        this,
+                        "Gagal memuat anime: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                    ).show()
+                );
+        };
+
+        addAnime.setOnClickListener(v -> {
+            LinearLayout form = new LinearLayout(this);
+            form.setOrientation(LinearLayout.VERTICAL);
+            form.setPadding(20, 8, 20, 8);
+
+            EditText titleInput = new EditText(this);
+            titleInput.setHint("Judul anime");
+            form.addView(titleInput);
+
+            EditText descriptionInput = new EditText(this);
+            descriptionInput.setHint("Deskripsi anime");
+            descriptionInput.setMinLines(3);
+            form.addView(descriptionInput);
+
+            new AlertDialog.Builder(this)
+                .setTitle("Tambah Anime")
+                .setView(form)
+                .setNegativeButton("BATAL", null)
+                .setPositiveButton("SIMPAN", (dialog, which) -> {
+                    String title = titleInput.getText().toString().trim();
+                    String description =
+                        descriptionInput.getText().toString().trim();
+
+                    if (title.isEmpty()) {
+                        Toast.makeText(
+                            this, "Judul wajib diisi",
+                            Toast.LENGTH_SHORT
+                        ).show();
+                        return;
+                    }
+
+                    HashMap<String, Object> data = new HashMap<>();
+                    data.put("title", title);
+                    data.put("description", description);
+                    data.put("ownerId", uid);
+                    data.put("status", "pending");
+                    data.put("createdAt",
+                        com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                    db.collection("creatorAnime")
+                        .add(data)
+                        .addOnSuccessListener(ref -> {
+                            Toast.makeText(
+                                this,
+                                "Anime berhasil didaftarkan!",
+                                Toast.LENGTH_SHORT
+                            ).show();
+                            loadAnime.run();
+                        })
+                        .addOnFailureListener(e ->
+                            Toast.makeText(
+                                this,
+                                "Gagal menyimpan: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        );
+                })
+                .show();
+        });
+
+        loadAnime.run();
+    }
 
     void affinityScreen() {
         start("Anime Affinity");
