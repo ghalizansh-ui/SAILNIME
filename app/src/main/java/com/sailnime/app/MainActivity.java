@@ -491,6 +491,41 @@ public class MainActivity extends Activity {
         }
 
         content.addView(categories);
+
+        String[] genres = {
+            "All", "Action", "Adventure", "Comedy",
+            "Drama", "Fantasy", "Romance", "Sci-Fi",
+            "Horror", "Mystery", "Sports", "Supernatural"
+        };
+
+        android.widget.HorizontalScrollView genreScroll =
+            new android.widget.HorizontalScrollView(this);
+        genreScroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout genreRow = new LinearLayout(this);
+        genreRow.setOrientation(LinearLayout.HORIZONTAL);
+        genreRow.setPadding(0, 4, 0, 14);
+
+        for (String genre : genres) {
+            TextView chip = label(genre, 12, Color.WHITE);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(16, 10, 16, 10);
+            chip.setBackground(shape(panel, 20));
+
+            LinearLayout.LayoutParams gp =
+                new LinearLayout.LayoutParams(-2, -2);
+            gp.setMargins(0, 0, 8, 0);
+            genreRow.addView(chip, gp);
+
+            chip.setOnClickListener(v -> {
+                search.setText("");
+                showGenre(genre);
+            });
+        }
+
+        genreScroll.addView(genreRow);
+        content.addView(genreScroll);
+
         heading("🔥  Popular Anime");
 
         TextView loading = label(
@@ -652,6 +687,35 @@ public class MainActivity extends Activity {
         if (content.getChildCount() > 5) {
             content.removeViewAt(5);
         }
+    }
+
+    void showGenre(String genre) {
+        if (content == null) return;
+
+        clearAnimeResults();
+
+        heading(genre.equals("All")
+            ? "🎬 All Anime"
+            : "🎭 Genre: " + genre);
+
+        int count = 0;
+
+        for (Anime a : catalog) {
+            if (genre.equals("All") ||
+                a.genre.equalsIgnoreCase(genre)) {
+                addCard(a);
+                count++;
+            }
+        }
+
+        if (count == 0) {
+            content.addView(label(
+                "Belum ada anime untuk genre ini di katalog yang dimuat.",
+                14, Color.LTGRAY
+            ));
+        }
+
+        addLoadMoreButton();
     }
 
     void showCategory(String category) {
