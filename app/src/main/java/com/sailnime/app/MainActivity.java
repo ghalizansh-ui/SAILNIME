@@ -688,6 +688,67 @@ public class MainActivity extends Activity {
         }
     }
 
+    void addCard(Anime a) {
+        LinearLayout card=new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(10,10,10,10);
+        card.setBackground(shape(panel,16));
+
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+        cp.bottomMargin=10;
+        content.addView(card,cp);
+
+        ImageView poster=new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackground(shape(Color.rgb(60,40,80),12));
+        card.addView(poster,new LinearLayout.LayoutParams(88,118));
+        loadImage(a.image,poster);
+
+        LinearLayout info=new LinearLayout(this);
+        info.setOrientation(1);
+        info.setPadding(12,0,0,0);
+        card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+
+        info.addView(label(a.title,15,Color.WHITE));
+        info.addView(label("★ "+a.score+"  •  "+a.episodes+" eps",12,purple));
+        info.addView(label(a.genre,12,Color.LTGRAY));
+
+        TextView detail=label("LIHAT DETAIL  ›",11,purple);
+        detail.setPadding(0,12,0,0);
+        info.addView(detail);
+
+        card.setOnClickListener(v -> showDetail(a));
+    }
+
+    void loadImage(String address,ImageView target) {
+        if(address.isEmpty())return;
+        new Thread(() -> {
+            try {
+                URL url=new URL(address);
+                Bitmap bitmap=BitmapFactory.decodeStream(url.openStream());
+                handler.post(() -> target.setImageBitmap(bitmap));
+            } catch(Exception ignored){}
+        }).start();
+    }
+
+    void showSearch(String q) {
+        if (content == null || content.getChildCount() < 3) return;
+
+        if (content.getChildCount() > 3) {
+            content.removeViews(3, content.getChildCount() - 3);
+        }
+
+        TextView h = (TextView) content.getChildAt(2);
+        h.setText(q.trim().isEmpty() ? "🔥 Top Anime" : "Search Results");
+
+        for (Anime a : catalog) {
+            if (q.trim().isEmpty() ||
+                a.title.toLowerCase().contains(q.toLowerCase())) {
+                addCard(a);
+            }
+        }
+    }
+
     void showDetail(Anime a) {
         history.add(a.title);
         save();
