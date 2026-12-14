@@ -411,40 +411,49 @@ public class MainActivity extends Activity {
     }
 
     void home() {
-        start("Your personal anime universe");
+        start("Discover your next favorite anime");
 
-        TextView welcome = label("WELCOME BACK,", 12, Color.LTGRAY);
-        content.addView(welcome);
+        heading("TRENDING ANIME ✦");
 
-        TextView title = label("Explore Anime ✦", 27, Color.WHITE);
-        title.setPadding(0, 5, 0, 16);
-        content.addView(title);
+        TextView heroHint = label(
+            "Anime populer pilihan untuk kamu", 12, Color.LTGRAY
+        );
+        content.addView(heroHint);
 
-        LinearLayout hero = new LinearLayout(this);
-        hero.setOrientation(1);
-        hero.setPadding(20, 24, 20, 24);
-        hero.setBackground(shape(Color.rgb(83, 38, 125), 22));
+        LinearLayout featured = new LinearLayout(this);
+        featured.setGravity(Gravity.CENTER);
+        featured.setPadding(0, 14, 0, 18);
+        content.addView(featured);
 
-        hero.addView(label("SAILNIME ORIGINAL", 11, Color.rgb(220,190,255)));
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            LinearLayout.LayoutParams fp =
+                new LinearLayout.LayoutParams(0, 190, 1);
+            fp.setMargins(4, 0, 4, 0);
 
-        TextView heroTitle = label("Your Next\\nAnime Adventure", 27, Color.WHITE);
-        heroTitle.setPadding(0, 12, 0, 8);
-        hero.addView(heroTitle);
+            FrameLayout frame = new FrameLayout(this);
+            frame.setBackground(shape(panel, 14));
+            frame.setClipToOutline(true);
+            featured.addView(frame, fp);
 
-        hero.addView(label(
-            "Discover stories, characters and worlds waiting for you.",
-            13, Color.LTGRAY
-        ));
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            frame.addView(poster, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView explore = label("✦  EXPLORE NOW  ›", 13, Color.WHITE);
-        explore.setPadding(0, 22, 0, 0);
-        hero.addView(explore);
-        hero.setOnClickListener(v -> navigate("Explore"));
+            TextView number = label(
+                String.valueOf(i + 1), 22, Color.WHITE
+            );
+            number.setGravity(Gravity.BOTTOM | Gravity.LEFT);
+            number.setPadding(8, 8, 8, 8);
+            number.setBackgroundColor(Color.rgb(35, 20, 50));
+            FrameLayout.LayoutParams np =
+                new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            frame.addView(number, np);
 
-        LinearLayout.LayoutParams hp =
-            new LinearLayout.LayoutParams(-1, -2);
-        hp.bottomMargin = 18;
-        content.addView(hero, hp);
+            frame.setOnClickListener(v -> {
+                if (catalog.size() > index) showDetail(catalog.get(index));
+            });
+        }
 
         search = new EditText(this);
         search.setSingleLine(true);
@@ -457,81 +466,49 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams sp =
             new LinearLayout.LayoutParams(-1, -2);
-        sp.bottomMargin = 10;
+        sp.bottomMargin = 12;
         content.addView(search, sp);
 
         LinearLayout categories = new LinearLayout(this);
-        categories.setOrientation(0);
         categories.setGravity(Gravity.CENTER);
-        categories.setPadding(0, 10, 0, 12);
-
-        String[] categoryNames = {"🔥 Popular", "⭐ Top Rated", "🎬 All Anime"};
+        String[] categoryNames = {
+            "🔥 Popular", "⭐ Top Rated", "🎬 All Anime"
+        };
 
         for (String category : categoryNames) {
             TextView chip = label(category, 11, Color.WHITE);
             chip.setGravity(Gravity.CENTER);
-            chip.setPadding(10, 12, 10, 12);
+            chip.setPadding(8, 12, 8, 12);
             chip.setBackground(shape(panel, 14));
 
-            LinearLayout.LayoutParams chipParams =
+            LinearLayout.LayoutParams cp =
                 new LinearLayout.LayoutParams(0, -2, 1);
-            chipParams.setMargins(3, 0, 3, 0);
-            categories.addView(chip, chipParams);
+            cp.setMargins(3, 0, 3, 0);
+            categories.addView(chip, cp);
 
             chip.setOnClickListener(v -> {
                 search.setText("");
-                if (category.contains("Top Rated")) {
+                if (category.contains("Top Rated"))
                     showCategory("Top Rated");
-                } else if (category.contains("All Anime")) {
+                else if (category.contains("All Anime"))
                     showCategory("All Anime");
-                } else {
-                    showCategory("Popular");
-                }
+                else showCategory("Popular");
             });
         }
-
         content.addView(categories);
 
+        heading("🔥 POPULAR ANIME");
+        addAnimeRail("Popular", "Popular");
+
         String[] genres = {
-            "All", "Action", "Adventure", "Comedy",
-            "Drama", "Fantasy", "Romance", "Sci-Fi",
-            "Horror", "Mystery", "Sports", "Supernatural"
+            "Action", "Adventure", "Comedy", "Drama",
+            "Fantasy", "Romance", "Sci-Fi", "Horror",
+            "Mystery", "Sports", "Supernatural"
         };
 
-        android.widget.HorizontalScrollView genreScroll =
-            new android.widget.HorizontalScrollView(this);
-        genreScroll.setHorizontalScrollBarEnabled(false);
-
-        LinearLayout genreRow = new LinearLayout(this);
-        genreRow.setOrientation(LinearLayout.HORIZONTAL);
-        genreRow.setPadding(0, 4, 0, 14);
-
         for (String genre : genres) {
-            TextView chip = label(genre, 12, Color.WHITE);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(16, 10, 16, 10);
-            chip.setBackground(shape(panel, 20));
-
-            LinearLayout.LayoutParams gp =
-                new LinearLayout.LayoutParams(-2, -2);
-            gp.setMargins(0, 0, 8, 0);
-            genreRow.addView(chip, gp);
-
-            chip.setOnClickListener(v -> {
-                search.setText("");
-                showGenre(genre);
-            });
+            addAnimeRail(genre, genre);
         }
-
-        genreScroll.addView(genreRow);
-        content.addView(genreScroll);
-
-        heading("🔥  Popular Anime");
-
-        TextView loading = label(
-            "Memuat katalog anime...", 13, Color.LTGRAY
-        );
-        content.addView(loading);
 
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int a,int c,int f){}
@@ -541,7 +518,70 @@ public class MainActivity extends Activity {
             public void afterTextChanged(Editable e){}
         });
 
-        if (!catalog.isEmpty()) showCatalog();
+        if (!catalog.isEmpty()) {
+            showHomeRails();
+        } else {
+            content.addView(label(
+                "Memuat katalog anime...", 13, Color.LTGRAY
+            ));
+        }
+    }
+
+    void showHomeRails() {
+        if (content == null || search == null) return;
+        // Poster unggulan dan rak akan diisi dari katalog.
+        int child = 0;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View v = content.getChildAt(i);
+            if (v instanceof FrameLayout) {
+                FrameLayout frame = (FrameLayout) v;
+                if (frame.getChildAt(0) instanceof ImageView &&
+                    catalog.size() > child) {
+                    loadImage(catalog.get(child).image,
+                        (ImageView) frame.getChildAt(0));
+                    child++;
+                }
+            }
+        }
+    }
+
+    void addAnimeRail(String title, String genre) {
+        TextView heading = label(title, 18, Color.WHITE);
+        heading.setPadding(0, 18, 0, 9);
+        content.addView(heading);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        for (Anime a : catalog) {
+            if (!genre.equals("Popular") &&
+                !java.util.Arrays.asList(a.genre.split(",\\s*"))
+                    .contains(genre)) continue;
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(1);
+            item.setPadding(0, 0, 10, 0);
+
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackground(shape(panel, 12));
+            item.addView(poster, new LinearLayout.LayoutParams(112, 150));
+            loadImage(a.image, poster);
+
+            TextView name = label(a.title, 12, Color.WHITE);
+            name.setMaxLines(2);
+            name.setPadding(0, 6, 0, 0);
+            item.addView(name);
+
+            item.setOnClickListener(v -> showDetail(a));
+            row.addView(item);
+        }
+
+        scroll.addView(row);
+        content.addView(scroll);
     }
 
     void loadAnime() {
@@ -634,11 +674,20 @@ public class MainActivity extends Activity {
                     String episodes = a.isNull("episodes")
                         ? "?" : String.valueOf(a.getInt("episodes"));
 
-                    String genre = "Anime";
+                    StringBuilder genreBuilder = new StringBuilder();
                     JSONArray genres = a.optJSONArray("genres");
-                    if (genres != null && genres.length() > 0) {
-                        genre = genres.optString(0, "Anime");
+
+                    if (genres != null) {
+                        for (int j = 0; j < genres.length(); j++) {
+                            if (genreBuilder.length() > 0) {
+                                genreBuilder.append(", ");
+                            }
+                            genreBuilder.append(genres.optString(j));
+                        }
                     }
+
+                    String genre = genreBuilder.length() > 0
+                        ? genreBuilder.toString() : "Anime";
 
                     result.add(new Anime(
                         name, image, score, episodes, genre, synopsis
@@ -680,11 +729,8 @@ public class MainActivity extends Activity {
     void clearAnimeResults() {
         if (content == null) return;
 
-        while (content.getChildCount() > 6) {
-            content.removeViewAt(6);
-        }
-
-        if (content.getChildCount() > 5) {
+        // Pertahankan komponen utama Home.
+        while (content.getChildCount() > 5) {
             content.removeViewAt(5);
         }
     }
@@ -702,7 +748,8 @@ public class MainActivity extends Activity {
 
         for (Anime a : catalog) {
             if (genre.equals("All") ||
-                a.genre.equalsIgnoreCase(genre)) {
+                java.util.Arrays.asList(a.genre.split(",\\s*"))
+                    .contains(genre)) {
                 addCard(a);
                 count++;
             }
