@@ -3371,7 +3371,21 @@ content.addView(xpProgress, xpParams);
                 bookmarks.add(a.title);
             }
             save();
-            showDetail(a    void renderContinueWatching() {
+            showDetail(a);
+        });
+    }
+
+    void saveContinueWatching() {
+        HashSet<String> items = new HashSet<>();
+        for (String title : continueWatching.keySet()) {
+            items.add(title + "\t" + continueWatching.get(title));
+        }
+        getPreferences(0).edit()
+            .putStringSet("continueWatching", items)
+            .apply();
+    }
+
+    void renderContinueWatching() {
         if (continueWatchingContainer == null) return;
         continueWatchingContainer.removeAllViews();
 
@@ -3433,66 +3447,6 @@ content.addView(xpProgress, xpParams);
             info.addView(label("Episode " + episode, 11, Color.LTGRAY));
 
             item.setOnClickListener(v -> showDetail(anime));
-        }
-    }
-
-erences(0).edit()
-            .putStringSet("continueWatching", items)
-            .apply();
-    }
-
-    void renderContinueWatching() {
-        if (continueWatchingContainer == null) return;
-        continueWatchingContainer.removeAllViews();
-
-        if (continueWatching.isEmpty()) {
-            continueWatchingContainer.addView(label(
-                "Belum ada anime. Buka detail anime dan simpan episode terakhir.",
-                12, Color.LTGRAY));
-            return;
-        }
-
-        for (String title : new ArrayList<>(continueWatching.keySet())) {
-            Anime found = null;
-            for (Anime a : catalog) {
-                if (a.title.equals(title)) {
-                    found = a;
-                    break;
-                }
-            }
-            if (found == null) continue;
-
-            final Anime anime = found;
-            int episode = continueWatching.get(title);
-
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(1);
-            card.setPadding(14, 12, 14, 12);
-            card.setBackground(shape(panel, 14));
-
-            LinearLayout.LayoutParams cp =
-                new LinearLayout.LayoutParams(-1, -2);
-            cp.bottomMargin = 9;
-            continueWatchingContainer.addView(card, cp);
-
-            card.addView(label(title, 15, Color.WHITE));
-            card.addView(label(
-                "Episode terakhir: " + episode,
-                12, Color.LTGRAY));
-
-            Button open = styledButton();
-            open.setText("BUKA ANIME • EP " + episode);
-            card.addView(open);
-            open.setOnClickListener(v -> showDetail(anime));
-
-            Button remove = styledButton();
-            remove.setText("HAPUS DARI DAFTAR");
-            card.addView(remove);
-            remove.setOnClickListener(v -> {
-                continueWatching.remove(title);
-                saveContinueWatching();
-                renderContinueWatching();
-            });
         }
     }
 
