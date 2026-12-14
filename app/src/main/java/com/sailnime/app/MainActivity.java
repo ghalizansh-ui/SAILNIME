@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     HashSet<String> bookmarks = new HashSet<>();
     HashSet<String> history = new HashSet<>();
     HashSet<String> following = new HashSet<>();
+    HashMap<String, Integer> continueWatching = new HashMap<>();
+    LinearLayout continueWatchingContainer;
     android.net.Uri profileAvatarUri;
 static final int PICK_PROFILE_AVATAR = 701;
 
@@ -79,6 +81,16 @@ static final int PICK_PROFILE_AVATAR = 701;
             .getStringSet("history", new HashSet<>()));
         following = new HashSet<>(getPreferences(0)
             .getStringSet("following", new HashSet<>()));
+        for (String item : getPreferences(0).getStringSet(
+            "continueWatching", new HashSet<>())) {
+            int split = item.lastIndexOf("\t");
+            if (split > 0) {
+                try {
+                    continueWatching.put(item.substring(0, split),
+                        Integer.parseInt(item.substring(split + 1)));
+                } catch (Exception ignored) {}
+            }
+        }
 
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
@@ -1698,6 +1710,12 @@ content.addView(xpProgress, xpParams);
             });
         }
 
+        heading("▶ CONTINUE WATCHING");
+        continueWatchingContainer = new LinearLayout(this);
+        continueWatchingContainer.setOrientation(1);
+        content.addView(continueWatchingContainer);
+        renderContinueWatching();
+
         search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("⌕  Search your favorite anime...");
@@ -1833,6 +1851,7 @@ content.addView(xpProgress, xpParams);
                 }
             }
         }
+        renderContinueWatching();
     }
 
     void addAnimeRail(String title, String genre) {
@@ -2308,6 +2327,39 @@ content.addView(xpProgress, xpParams);
         synopsis.setLineSpacing(5, 1f);
         content.addView(synopsis);
 
+        heading("▶ CONTINUE WATCHING");
+        TextView episodeHint = label(
+            "Simpan episode terakhir yang sudah kamu tonton.",
+            12, Color.LTGRAY);
+        content.addView(episodeHint);
+
+        EditText episodeInput = new EditText(this);
+        episodeInput.setSingleLine(true);
+        episodeInput.setInputType(2);
+        episodeInput.setHint("Nomor episode");
+        episodeInput.setHintTextColor(Color.LTGRAY);
+        episodeInput.setTextColor(Color.WHITE);
+        episodeInput.setBackground(shape(panel, 12));
+        Integer savedEpisode = continueWatching.get(a.title);
+        episodeInput.setText(savedEpisode == null ? "" : String.valueOf(savedEpisode));
+        content.addView(episodeInput);
+
+        Button saveEpisode = new Button(this);
+        saveEpisode.setText("SIMPAN EPISODE TERAKHIR");
+        content.addView(saveEpisode);
+        saveEpisode.setOnClickListener(v -> {
+            try {
+                int ep = Integer.parseInt(episodeInput.getText().toString().trim());
+                if (ep < 1) throw new NumberFormatException();
+                continueWatching.put(a.title, ep);
+                saveContinueWatching();
+                Toast.makeText(this, "Episode tersimpan!", Toast.LENGTH_SHORT).show();
+                showDetail(a);
+            } catch (Exception e) {
+                Toast.makeText(this, "Masukkan nomor episode yang valid.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         Button bookmark = new Button(this);
         bookmark.setText(bookmarks.contains(a.title)
             ? "♥  HAPUS BOOKMARK"
@@ -2383,6 +2435,72 @@ content.addView(xpProgress, xpParams);
         );
         episodeInfo.setTypeface(null, 0);
         content.addView(episodeInfo);
+    }
+
+
+    void saveContinueWatching() {
+        HashSet<String> items = new HashSet<>();
+        for (String title : continueWatching.keySet()) {
+            items.add(title + "\t" + continueWatching.get(title));
+        }
+        getPreferences(0).edit()
+            .putStringSet("continueWatching", items)
+            .apply();
+    }
+
+    void renderContinueWatching() {
+        if (continueWatchingContainer == null) return;
+        continueWatchingContainer.removeAllViews();
+
+        if (continueWatching.isEmpty()) {
+            continueWatchingContainer.addView(label(
+                "Belum ada anime. Buka detail anime dan simpan episode terakhir.",
+                12, Color.LTGRAY));
+            return;
+        }
+
+        for (String title : new ArrayList<>(continueWatching.keySet())) {
+            Anime found = null;
+            for (Anime a : catalog) {
+                if (a.title.equals(title)) {
+                    found = a;
+                    break;
+                }
+            }
+            if (found == null) continue;
+
+            final Anime anime = found;
+            int episode = continueWatching.get(title);
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(1);
+            card.setPadding(14, 12, 14, 12);
+            card.setBackground(shape(panel, 14));
+
+            LinearLayout.LayoutParams cp =
+                new LinearLayout.LayoutParams(-1, -2);
+            cp.bottomMargin = 9;
+            continueWatchingContainer.addView(card, cp);
+
+            card.addView(label(title, 15, Color.WHITE));
+            card.addView(label(
+                "Episode terakhir: " + episode,
+                12, Color.LTGRAY));
+
+            Button open = new Button(this);
+            open.setText("BUKA ANIME • EP " + episode);
+            card.addView(open);
+            open.setOnClickListener(v -> showDetail(anime));
+
+            Button remove = new Button(this);
+            remove.setText("HAPUS DARI DAFTAR");
+            card.addView(remove);
+            remove.setOnClickListener(v -> {
+                continueWatching.remove(title);
+                saveContinueWatching();
+                renderContinueWatching();
+            });
+        }
     }
 
     void showList(String title,HashSet<String> names) {
