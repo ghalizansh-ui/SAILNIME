@@ -2282,6 +2282,53 @@ content.addView(xpProgress, xpParams);
     void home() {
         start("Discover your next favorite anime");
 
+        // PROFILE HEADER
+        android.content.SharedPreferences hp = getPreferences(0);
+        String homeName = hp.getString("profile_username", "Anime Explorer");
+        int homeXp = hp.getInt("profile_xp", 0);
+        int homeLevel = (homeXp / 100) + 1;
+
+        LinearLayout profileHeader = new LinearLayout(this);
+        profileHeader.setGravity(Gravity.CENTER_VERTICAL);
+        profileHeader.setPadding(14, 12, 14, 12);
+        profileHeader.setBackground(shape(panel, 22));
+
+        FrameLayout avatarFrame = new FrameLayout(this);
+        avatarFrame.setBackground(shape(Color.rgb(100, 75, 145), 50));
+        avatarFrame.setClipToOutline(true);
+
+        ImageView homeAvatar = new ImageView(this);
+        homeAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        String avatarUri = hp.getString("profile_avatar", null);
+        if (avatarUri != null) {
+            try {
+                homeAvatar.setImageURI(android.net.Uri.parse(avatarUri));
+            } catch (Exception ignored) {}
+        }
+        avatarFrame.addView(homeAvatar,
+            new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout.LayoutParams avatarParams =
+            new LinearLayout.LayoutParams(52, 52);
+        avatarParams.rightMargin = 12;
+        profileHeader.addView(avatarFrame, avatarParams);
+
+        LinearLayout profileInfo = new LinearLayout(this);
+        profileInfo.setOrientation(1);
+        profileInfo.addView(label(homeName, 16, Color.WHITE));
+        profileInfo.addView(label(
+            "⚡ LEVEL " + homeLevel + " • " + (homeXp % 100) + " XP",
+            12, Color.LTGRAY
+        ));
+        profileHeader.addView(profileInfo,
+            new LinearLayout.LayoutParams(0, -2, 1));
+
+        profileHeader.setOnClickListener(v -> accountScreen());
+        LinearLayout.LayoutParams profileParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        profileParams.bottomMargin = 20;
+        content.addView(profileHeader, 0, profileParams);
+
         heading("TRENDING ANIME ✦");
 
         TextView heroHint = label(
@@ -3324,67 +3371,72 @@ content.addView(xpProgress, xpParams);
                 bookmarks.add(a.title);
             }
             save();
-            showDetail(a);
-        });
+            showDetail(a    void renderContinueWatching() {
+        if (continueWatchingContainer == null) return;
+        continueWatchingContainer.removeAllViews();
 
-        Button follow = styledButton();
-        follow.setText(following.contains(a.title)
-            ? "🔔  FOLLOWING"
-            : "🔔  FOLLOW ANIME");
-        follow.setTextColor(Color.WHITE);
-        follow.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(
-                Color.rgb(85, 65, 145)
-            )
-        );
+        if (continueWatching.isEmpty()) {
+            continueWatchingContainer.addView(label(
+                "Belum ada anime yang ditonton.",
+                12, Color.LTGRAY));
+            return;
+        }
 
-        LinearLayout.LayoutParams followParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        followParams.topMargin = 10;
-        content.addView(follow, followParams);
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
 
-        follow.setOnClickListener(v -> {
-            if (following.contains(a.title)) {
-                following.remove(a.title);
-                cancelAnimeNotification(a);
-            } else {
-                following.add(a.title);
-                scheduleAnimeNotification(a);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        scroll.addView(row);
+        continueWatchingContainer.addView(scroll);
+
+        for (String title : new ArrayList<>(continueWatching.keySet())) {
+            Anime found = null;
+            for (Anime a : catalog) {
+                if (a.title.equals(title)) {
+                    found = a;
+                    break;
+                }
             }
-            save();
-            showDetail(a);
-        });
+            if (found == null) continue;
 
-        Button followingList = styledButton();
-        followingList.setText("📋  MY FOLLOWING");
-        followingList.setTextColor(Color.WHITE);
-        followingList.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(
-                Color.rgb(55, 45, 75)
-            )
-        );
-        content.addView(followingList);
-        followingList.setOnClickListener(v -> showList(
-            "My Following", following
-        ));
+            final Anime anime = found;
+            int episode = continueWatching.get(title);
 
-        heading("Episodes");
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(7, 7, 10, 7);
+            item.setBackground(shape(panel, 16));
 
-        TextView episodeInfo = label(
-            "Daftar episode dan pemutar resmi akan hadir pada pembaruan berikutnya.",
-            13, Color.LTGRAY
-        );
-        episodeInfo.setTypeface(null, 0);
-        content.addView(episodeInfo);
+            LinearLayout.LayoutParams itemParams =
+                new LinearLayout.LayoutParams(220, 88);
+            itemParams.setMargins(0, 0, 10, 0);
+            row.addView(item, itemParams);
+
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackground(shape(Color.DKGRAY, 9));
+            item.addView(poster,
+                new LinearLayout.LayoutParams(56, 74));
+            loadImage(anime.image, poster);
+
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(1);
+            info.setPadding(10, 0, 0, 0);
+            item.addView(info,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+            TextView animeTitle = label(title, 12, Color.WHITE);
+            animeTitle.setMaxLines(2);
+            info.addView(animeTitle);
+            info.addView(label("Episode " + episode, 11, Color.LTGRAY));
+
+            item.setOnClickListener(v -> showDetail(anime));
+        }
     }
 
-
-    void saveContinueWatching() {
-        HashSet<String> items = new HashSet<>();
-        for (String title : continueWatching.keySet()) {
-            items.add(title + "\t" + continueWatching.get(title));
-        }
-        getPreferences(0).edit()
+erences(0).edit()
             .putStringSet("continueWatching", items)
             .apply();
     }
