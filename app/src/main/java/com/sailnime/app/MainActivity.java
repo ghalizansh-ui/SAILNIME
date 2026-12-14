@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     class Anime {
         String title, image, synopsis;
         String score, episodes, genre;
+        long airingAt = 0;
+        int nextEpisode = 0;
 
         Anime(String t, String i, String s, String ep, String g, String sy) {
             title=t; image=i; score=s; episodes=ep; genre=g; synopsis=sy;
