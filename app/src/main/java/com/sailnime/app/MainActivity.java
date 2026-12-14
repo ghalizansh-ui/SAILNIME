@@ -168,20 +168,19 @@ static final int PICK_PROFILE_AVATAR = 701;
         }
 
         String uid = auth.getCurrentUser().getUid();
+
+        // Buka Home langsung, jangan tunggu Firestore.
+        home();
+        loadAnime();
+
         Map<String, Object> profile = new HashMap<>();
         profile.put("uid", uid);
         profile.put("email", auth.getCurrentUser().getEmail());
 
         db.collection("users").document(uid)
             .set(profile, com.google.firebase.firestore.SetOptions.merge())
-            .addOnSuccessListener(unused -> {
-                home();
-                loadAnime();
-            })
             .addOnFailureListener(error ->
-                Toast.makeText(this,
-                    "Gagal memuat profil: " + error.getMessage(),
-                    Toast.LENGTH_LONG).show()
+                android.util.Log.e("SAILNIME", "Profil gagal disimpan", error)
             );
     }
 
