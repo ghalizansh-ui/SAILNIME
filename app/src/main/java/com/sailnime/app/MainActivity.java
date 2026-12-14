@@ -401,51 +401,42 @@ protected void onActivityResult(
         bannerTitle.setPadding(18, 20, 0, 0);
         banner.addView(bannerTitle);
 
+        FrameLayout avatarFrame = new FrameLayout(this);
+        avatarFrame.setBackground(shape(Color.rgb(75, 65, 95), 100));
+        avatarFrame.setClipToOutline(true);
+
+        TextView initial = label(
             username.substring(0, 1).toUpperCase(Locale.ROOT),
-    38, Color.WHITE
-);
-avatar.setGravity(Gravity.CENTER);
-avatar.setBackground(shape(
-    Color.rgb(75, 65, 95), 100
-));
+            38, Color.WHITE
+        );
+        initial.setGravity(Gravity.CENTER);
+        avatarFrame.addView(initial,
+            new FrameLayout.LayoutParams(-1, -1));
 
-FrameLayout.LayoutParams avatarParams =
-    new FrameLayout.LayoutParams(112, 112);
-avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-avatarParams.bottomMargin = 0;
-banner.addView(avatar, avatarParams);
-ImageView avatar = new ImageView(this);
-avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-avatar.setBackground(shape(Color.rgb(75, 65, 95), 100));
-avatar.setClipToOutline(true);
+        ImageView avatarPhoto = new ImageView(this);
+        avatarPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
 
-String savedAvatar = prefs.getString("profile_avatar", null);
+        String savedAvatar = prefs.getString("profile_avatar", null);
+        if (savedAvatar != null) {
+            try {
+                profileAvatarUri = android.net.Uri.parse(savedAvatar);
+                avatarPhoto.setImageURI(profileAvatarUri);
+                if (avatarPhoto.getDrawable() != null) {
+                    initial.setVisibility(View.GONE);
+                }
+            } catch (Exception ignored) {}
+        }
 
-if (savedAvatar != null) {
-    try {
-        profileAvatarUri = android.net.Uri.parse(savedAvatar);
-        avatar.setImageURI(profileAvatarUri);
-    } catch (Exception e) {
-        avatar.setImageDrawable(null);
-    }
-}
+        avatarFrame.addView(avatarPhoto,
+            new FrameLayout.LayoutParams(-1, -1));
 
-if (avatar.getDrawable() == null) {
-    TextView initial = label(
-        username.substring(0, 1).toUpperCase(Locale.ROOT),
-        38, Color.WHITE
-    );
-    initial.setGravity(Gravity.CENTER);
-    initial.setBackground(shape(Color.rgb(75, 65, 95), 100));
-}
+        FrameLayout.LayoutParams avatarParams =
+            new FrameLayout.LayoutParams(112, 112);
+        avatarParams.gravity =
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        banner.addView(avatarFrame, avatarParams);
 
-FrameLayout.LayoutParams avatarParams =
-    new FrameLayout.LayoutParams(112, 112);
-avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-banner.addView(avatar, avatarParams);
-
-avatar.setOnClickListener(v -> pickProfileAvatar());
-
+        avatarFrame.setOnClickListener(v -> pickProfileAvatar());
 
         LinearLayout.LayoutParams bannerParams =
             new LinearLayout.LayoutParams(-1, 175);
