@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
 
     HashSet<String> bookmarks = new HashSet<>();
     HashSet<String> history = new HashSet<>();
+    HashSet<String> following = new HashSet<>();
 
     class Anime {
         String title, image, synopsis;
@@ -56,6 +57,14 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
+        createAnimeNotificationChannel();
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                new String[]{"android.permission.POST_NOTIFICATIONS"}, 901
+            );
+        }
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
 
@@ -63,6 +72,8 @@ public class MainActivity extends Activity {
             .getStringSet("bookmarks", new HashSet<>()));
         history = new HashSet<>(getPreferences(0)
             .getStringSet("history", new HashSet<>()));
+        following = new HashSet<>(getPreferences(0)
+            .getStringSet("following", new HashSet<>()));
 
         auth = FirebaseAuth.getInstance();
 
@@ -515,6 +526,77 @@ public class MainActivity extends Activity {
         }
     }
 
+    void showNewEpisodes() {
+        ArrayList<Anime> updates = new ArrayList<>();
+
+        for (Anime a : catalog) {
+            if (a.airingAt > 0 && a.nextEpisode > 0) {
+                updates.add(a);
+            }
+        }
+
+        java.util.Collections.sort(updates,
+            (a, b) -> Long.compare(a.airingAt, b.airingAt));
+
+        if (updates.isEmpty()) {
+            content.addView(label(
+                "Belum ada informasi episode terbaru.",
+                13, Color.LTGRAY
+            ));
+            return;
+        }
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        int limit = Math.min(updates.size(), 10);
+
+        for (int i = 0; i < limit; i++) {
+            Anime a = updates.get(i);
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(1);
+            item.setPadding(0, 0, 12, 0);
+
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackground(shape(panel, 12));
+            poster.setClipToOutline(true);
+
+            item.addView(poster,
+                new LinearLayout.LayoutParams(125, 165));
+            loadImage(a.image, poster);
+
+            TextView name = label(a.title, 12, Color.WHITE);
+            name.setMaxLines(2);
+            name.setPadding(0, 7, 0, 3);
+            item.addView(name);
+
+            TextView episode = label(
+                "EPISODE " + a.nextEpisode, 11, Color.WHITE
+            );
+            item.addView(episode);
+
+            String date = new java.text.SimpleDateFormat(
+                "EEE, dd MMM • HH:mm",
+                java.util.Locale.getDefault()
+            ).format(new java.util.Date(a.airingAt * 1000L));
+
+            TextView time = label(date, 10, Color.LTGRAY);
+            time.setPadding(0, 3, 0, 0);
+            item.addView(time);
+
+            item.setOnClickListener(v -> showDetail(a));
+            row.addView(item);
+        }
+
+        scroll.addView(row);
+        content.addView(scroll);
+    }
+
     void home() {
         start("Discover your next favorite anime");
 
@@ -645,6 +727,9 @@ public class MainActivity extends Activity {
         }
 
         showScheduleDay(schedulePreview, todayIndex);
+
+        heading("🆕 NEW EPISODE");
+        showNewEpisodes();
 
         heading("🔥 POPULAR ANIME");
         addAnimeRail("Popular", "Popular");
@@ -854,6 +939,7 @@ public class MainActivity extends Activity {
                 handler.post(() -> {
                     if (!append) catalog.clear();
                     catalog.addAll(result);
+                    scheduleFollowingNotifications();
                     currentPage = page;
                     hasMoreAnime = nextPage;
                     isLoadingMore = false;
@@ -1043,6 +1129,80 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    void createAnimeNotificationChannel() {
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            android.app.NotificationChannel channel =
+                new android.app.NotificationChannel(
+                    "sailnime_episodes",
+                    "Anime Episode Updates",
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT
+                );
+            channel.setDescription("Pengingat episode anime yang diikuti");
+
+            android.app.NotificationManager manager =
+                getSystemService(android.app.NotificationManager.class);
+            manager.createNotificationChannel(channel);
+        }
+    }
+
+    void scheduleAnimeNotification(Anime a) {
+        if (a.airingAt <= System.currentTimeMillis() / 1000L) return;
+
+        android.content.Intent intent = new android.content.Intent(
+            this, AnimeNotificationReceiver.class
+        );
+        intent.putExtra("title", a.title);
+        intent.putExtra("episode", a.nextEpisode);
+
+        int requestCode = a.title.hashCode();
+
+        android.app.PendingIntent pending =
+            android.app.PendingIntent.getBroadcast(
+                this,
+                requestCode,
+                intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT |
+                android.app.PendingIntent.FLAG_IMMUTABLE
+            );
+
+        android.app.AlarmManager alarm =
+            (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+
+        alarm.setAndAllowWhileIdle(
+            android.app.AlarmManager.RTC_WAKEUP,
+            a.airingAt * 1000L,
+            pending
+        );
+    }
+
+    void cancelAnimeNotification(Anime a) {
+        android.content.Intent intent = new android.content.Intent(
+            this, AnimeNotificationReceiver.class
+        );
+
+        android.app.PendingIntent pending =
+            android.app.PendingIntent.getBroadcast(
+                this,
+                a.title.hashCode(),
+                intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT |
+                android.app.PendingIntent.FLAG_IMMUTABLE
+            );
+
+        android.app.AlarmManager alarm =
+            (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+        alarm.cancel(pending);
+        pending.cancel();
+    }
+
+    void scheduleFollowingNotifications() {
+        for (Anime a : catalog) {
+            if (following.contains(a.title)) {
+                scheduleAnimeNotification(a);
+            }
+        }
+    }
+
     void showDetail(Anime a) {
         history.add(a.title);
         save();
@@ -1118,6 +1278,47 @@ public class MainActivity extends Activity {
             showDetail(a);
         });
 
+        Button follow = new Button(this);
+        follow.setText(following.contains(a.title)
+            ? "🔔  FOLLOWING"
+            : "🔔  FOLLOW ANIME");
+        follow.setTextColor(Color.WHITE);
+        follow.setBackgroundTintList(
+            android.content.res.ColorStateList.valueOf(
+                Color.rgb(85, 65, 145)
+            )
+        );
+
+        LinearLayout.LayoutParams followParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        followParams.topMargin = 10;
+        content.addView(follow, followParams);
+
+        follow.setOnClickListener(v -> {
+            if (following.contains(a.title)) {
+                following.remove(a.title);
+                cancelAnimeNotification(a);
+            } else {
+                following.add(a.title);
+                scheduleAnimeNotification(a);
+            }
+            save();
+            showDetail(a);
+        });
+
+        Button followingList = new Button(this);
+        followingList.setText("📋  MY FOLLOWING");
+        followingList.setTextColor(Color.WHITE);
+        followingList.setBackgroundTintList(
+            android.content.res.ColorStateList.valueOf(
+                Color.rgb(55, 45, 75)
+            )
+        );
+        content.addView(followingList);
+        followingList.setOnClickListener(v -> showList(
+            "My Following", following
+        ));
+
         heading("Episodes");
 
         TextView episodeInfo = label(
@@ -1142,6 +1343,7 @@ public class MainActivity extends Activity {
         getPreferences(0).edit()
             .putStringSet("bookmarks",new HashSet<>(bookmarks))
             .putStringSet("history",new HashSet<>(history))
+            .putStringSet("following",new HashSet<>(following))
             .apply();
     }
 
