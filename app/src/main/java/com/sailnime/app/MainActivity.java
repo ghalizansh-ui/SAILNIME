@@ -29,9 +29,9 @@ import com.google.firebase.auth.GoogleAuthProvider;
 
 public class MainActivity extends Activity {
 
-    int bg = Color.rgb(12,10,20);
-    int panel = Color.rgb(29,23,42);
-    int purple = Color.rgb(180,100,255);
+    int bg = Color.rgb(39,25,72);
+    int panel = Color.rgb(65,47,100);
+    int purple = Color.rgb(210,160,255);
     LinearLayout root, content;
     EditText search;
     Handler handler = new Handler();
@@ -1470,11 +1470,77 @@ content.addView(xpProgress, xpParams);
         return t;
     }
 
+    void addBubbleWallpaper() {
+        root.post(() -> {
+            float density = getResources()
+                .getDisplayMetrics().density;
+            float width = root.getWidth();
+
+            int[] sizes = {18, 28, 14, 36, 22, 12};
+            int[] colors = {
+                Color.argb(55, 235, 200, 255),
+                Color.argb(45, 180, 150, 255),
+                Color.argb(60, 255, 210, 245),
+                Color.argb(35, 150, 190, 255),
+                Color.argb(50, 220, 180, 255),
+                Color.argb(45, 255, 255, 255)
+            };
+
+            for (int i = 0; i < sizes.length; i++) {
+                View bubble = new View(this);
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(colors[i]);
+                bubble.setBackground(circle);
+                bubble.setClickable(false);
+                bubble.setFocusable(false);
+
+                int size = (int) (sizes[i] * density);
+                bubble.setLayoutParams(
+                    new android.widget.FrameLayout.LayoutParams(
+                        size, size
+                    )
+                );
+
+                float x = Math.max(
+                    0, (width - size) * ((i + 1) / 7f)
+                );
+                int y = (int) (
+                    (root.getHeight() - size) * ((i + 1) / 8f)
+                );
+                bubble.layout(0, y, size, y + size);
+                bubble.setTranslationX(x);
+                root.getOverlay().add(bubble);
+
+                android.animation.ObjectAnimator floatUp =
+                    android.animation.ObjectAnimator.ofFloat(
+                        bubble, View.TRANSLATION_Y,
+                        0f, -45f * density, 0f
+                    );
+
+                floatUp.setDuration(3500 + i * 450);
+                floatUp.setRepeatCount(
+                    android.animation.ValueAnimator.INFINITE
+                );
+                floatUp.start();
+            }
+        });
+    }
+
     void start(String subtitle) {
         root = new LinearLayout(this);
         root.setOrientation(1);
         root.setPadding(18, 16, 18, 8);
-        root.setBackgroundColor(bg);
+        GradientDrawable wallpaper = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{
+                Color.rgb(112,76,174),
+                Color.rgb(75,65,155),
+                Color.rgb(45,65,125),
+                Color.rgb(45,35,85)
+            }
+        );
+        root.setBackground(wallpaper);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(1);
@@ -1533,6 +1599,7 @@ content.addView(xpProgress, xpParams);
 
         root.addView(nav);
         setContentView(root);
+        addBubbleWallpaper();
     }
 
     void heading(String s) {
@@ -2216,11 +2283,43 @@ content.addView(xpProgress, xpParams);
         if (q.trim().isEmpty()) addLoadMoreButton();
     }
 
+    void applyPressEffect(View view) {
+        view.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate()
+                    .scaleX(0.96f)
+                    .scaleY(0.96f)
+                    .setDuration(100)
+                    .start();
+            } else if (
+                event.getAction() == android.view.MotionEvent.ACTION_UP ||
+                event.getAction() == android.view.MotionEvent.ACTION_CANCEL
+            ) {
+                v.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(260)
+                    .setInterpolator(
+                        new android.view.animation.OvershootInterpolator(2f)
+                    )
+                    .start();
+            }
+            return false;
+        });
+    }
+
     void addCard(Anime a) {
         LinearLayout card=new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(10,10,10,10);
-        card.setBackground(shape(panel,16));
+        card.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(
+                Color.argb(75, 220, 180, 255)
+            ),
+            shape(panel, 16),
+            shape(Color.WHITE, 16)
+        ));
+        applyPressEffect(card);
 
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
         cp.bottomMargin=10;
@@ -2710,6 +2809,19 @@ content.addView(xpProgress, xpParams);
             showWeeklySchedule();
         } else if(name.equals("Account")) {
             accountScreen();
+        }
+
+        if (root != null) {
+            root.setTranslationX(45f);
+            root.setAlpha(0.65f);
+            root.animate()
+                .translationX(0f)
+                .alpha(1f)
+                .setDuration(280)
+                .setInterpolator(
+                    new android.view.animation.DecelerateInterpolator()
+                )
+                .start();
         }
     }
 }
