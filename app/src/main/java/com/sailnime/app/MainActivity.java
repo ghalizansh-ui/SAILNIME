@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     HashSet<String> bookmarks = new HashSet<>();
     HashSet<String> history = new HashSet<>();
     HashSet<String> following = new HashSet<>();
+    android.net.Uri profileAvatarUri;
+static final int PICK_PROFILE_AVATAR = 701;
 
     class Anime {
         String title, image, synopsis;
@@ -319,6 +321,48 @@ public class MainActivity extends Activity {
         }
     }
 
+void pickProfileAvatar() {
+    Intent intent = new Intent(
+        android.content.Intent.ACTION_OPEN_DOCUMENT
+    );
+
+    intent.setType("image/*");
+    intent.addCategory(
+        android.content.Intent.CATEGORY_OPENABLE
+    );
+
+    startActivityForResult(intent, PICK_PROFILE_AVATAR);
+}
+
+@Override
+protected void onActivityResult(
+    int requestCode,
+    int resultCode,
+    Intent data
+) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    if (requestCode == PICK_PROFILE_AVATAR &&
+        resultCode == RESULT_OK &&
+        data != null &&
+        data.getData() != null) {
+
+        profileAvatarUri = data.getData();
+
+        try {
+            getContentResolver().takePersistableUriPermission(
+                profileAvatarUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
+        } catch (Exception ignored) {}
+
+        getPreferences(0).edit()
+            .putString("profile_avatar", profileAvatarUri.toString())
+            .apply();
+
+        accountScreen();
+    }
+}
 
     void accountScreen() {
         start("My Profile");
@@ -357,26 +401,62 @@ public class MainActivity extends Activity {
         bannerTitle.setPadding(18, 20, 0, 0);
         banner.addView(bannerTitle);
 
-        TextView avatar = label(
             username.substring(0, 1).toUpperCase(Locale.ROOT),
-            38, Color.WHITE
-        );
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setBackground(shape(
-            Color.rgb(75, 65, 95), 100
-        ));
+    38, Color.WHITE
+);
+avatar.setGravity(Gravity.CENTER);
+avatar.setBackground(shape(
+    Color.rgb(75, 65, 95), 100
+));
 
-        FrameLayout.LayoutParams avatarParams =
-            new FrameLayout.LayoutParams(112, 112);
-        avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        avatarParams.bottomMargin = 0;
-        banner.addView(avatar, avatarParams);
+FrameLayout.LayoutParams avatarParams =
+    new FrameLayout.LayoutParams(112, 112);
+avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+avatarParams.bottomMargin = 0;
+banner.addView(avatar, avatarParams);
+ImageView avatar = new ImageView(this);
+avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+avatar.setBackground(shape(Color.rgb(75, 65, 95), 100));
+avatar.setClipToOutline(true);
+
+String savedAvatar = prefs.getString("profile_avatar", null);
+
+if (savedAvatar != null) {
+    try {
+        profileAvatarUri = android.net.Uri.parse(savedAvatar);
+        avatar.setImageURI(profileAvatarUri);
+    } catch (Exception e) {
+        avatar.setImageDrawable(null);
+    }
+}
+
+if (avatar.getDrawable() == null) {
+    TextView initial = label(
+        username.substring(0, 1).toUpperCase(Locale.ROOT),
+        38, Color.WHITE
+    );
+    initial.setGravity(Gravity.CENTER);
+    initial.setBackground(shape(Color.rgb(75, 65, 95), 100));
+}
+
+FrameLayout.LayoutParams avatarParams =
+    new FrameLayout.LayoutParams(112, 112);
+avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+banner.addView(avatar, avatarParams);
+
+avatar.setOnClickListener(v -> pickProfileAvatar());
+
 
         LinearLayout.LayoutParams bannerParams =
             new LinearLayout.LayoutParams(-1, 175);
         bannerParams.setMargins(-18, -16, -18, 0);
         content.addView(banner, bannerParams);
 
+Button changeAvatar = new Button(this);
+changeAvatar.setText("📷 GANTI FOTO PROFIL");
+content.addView(changeAvatar);
+
+changeAvatar.setOnClickListener(v -> pickProfileAvatar());
         // USERNAME AND ID
         TextView name = label(username, 23, Color.WHITE);
         name.setGravity(Gravity.CENTER);
@@ -418,6 +498,36 @@ public class MainActivity extends Activity {
         lp.setMargins(8, 0, 0, 0);
         badges.addView(levelBadge, lp);
         content.addView(badges);
+
+
+int currentXp = xp % 100;
+
+TextView xpLabel = label(
+    "⚡ PROGRESS LEVEL " + level +
+    "     " + currentXp + " / 100 XP",
+    13, Color.rgb(220, 190, 255)
+);
+xpLabel.setPadding(4, 8, 4, 8);
+content.addView(xpLabel);
+
+ProgressBar xpProgress = new ProgressBar(
+    this, null, android.R.attr.progressBarStyleHorizontal
+);
+xpProgress.setMax(100);
+xpProgress.setProgress(currentXp);
+xpProgress.setProgressTintList(
+    android.content.res.ColorStateList.valueOf(purple)
+);
+xpProgress.setProgressBackgroundTintList(
+    android.content.res.ColorStateList.valueOf(
+        Color.rgb(65, 55, 75)
+    )
+);
+
+LinearLayout.LayoutParams xpParams =
+    new LinearLayout.LayoutParams(-1, 12);
+xpParams.setMargins(4, 0, 4, 16);
+content.addView(xpProgress, xpParams);
 
         // STATISTICS
         LinearLayout stats = new LinearLayout(this);
