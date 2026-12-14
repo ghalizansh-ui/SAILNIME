@@ -23,6 +23,7 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.GoogleAuthProvider;
@@ -47,6 +48,8 @@ public class MainActivity extends Activity {
     HashSet<String> following = new HashSet<>();
     HashMap<String, Integer> continueWatching = new HashMap<>();
     LinearLayout continueWatchingContainer;
+    int homeBaseChildCount = 0;
+    LinearLayout searchResultsContainer;
     android.net.Uri profileAvatarUri;
 static final int PICK_PROFILE_AVATAR = 701;
     static final int PICK_CREATOR_VIDEO = 702;
@@ -159,8 +162,27 @@ static final int PICK_PROFILE_AVATAR = 701;
     }
 
     void openApp() {
-        home();
-        loadAnime();
+        if (auth.getCurrentUser() == null) {
+            authScreen(false);
+            return;
+        }
+
+        String uid = auth.getCurrentUser().getUid();
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("uid", uid);
+        profile.put("email", auth.getCurrentUser().getEmail());
+
+        db.collection("users").document(uid)
+            .set(profile, com.google.firebase.firestore.SetOptions.merge())
+            .addOnSuccessListener(unused -> {
+                home();
+                loadAnime();
+            })
+            .addOnFailureListener(error ->
+                Toast.makeText(this,
+                    "Gagal memuat profil: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show()
+            );
     }
 
     void authScreen(boolean register) {
@@ -297,10 +319,12 @@ static final int PICK_PROFILE_AVATAR = 701;
 
     void googleSignIn() {
         try {
-            GetSignInWithGoogleOption googleOption =
-                new GetSignInWithGoogleOption.Builder(
-                    getString(R.string.default_web_client_id)
-                ).build();
+            GetGoogleIdOption googleOption =
+                new GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(getString(R.string.default_web_client_id))
+                    .setAutoSelectEnabled(false)
+                    .build();
 
             GetCredentialRequest request =
                 new GetCredentialRequest.Builder()
@@ -1298,7 +1322,7 @@ content.addView(xpProgress, xpParams);
                 new ArrayList<>(selected));
 
             db.collection("users").document(uid)
-                .update(data)
+                .set(data, com.google.firebase.firestore.SetOptions.merge())
                 .addOnSuccessListener(unused -> {
                     Toast.makeText(this,
                         "Genre favorit berhasil disimpan!",
@@ -2407,6 +2431,10 @@ content.addView(xpProgress, xpParams);
         sp.bottomMargin = 12;
         content.addView(search, sp);
 
+        searchResultsContainer = new LinearLayout(this);
+        searchResultsContainer.setOrientation(1);
+        content.addView(searchResultsContainer);
+
         LinearLayout categories = new LinearLayout(this);
         categories.setGravity(Gravity.CENTER);
         String[] categoryNames = {
@@ -2495,6 +2523,7 @@ content.addView(xpProgress, xpParams);
             addAnimeRail(genre, genre);
         }
 
+        homeBaseChildCount = content.getChildCount();
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int a,int c,int f){}
             public void onTextChanged(CharSequence s,int a,int b,int c) {
@@ -2743,11 +2772,8 @@ content.addView(xpProgress, xpParams);
     }
 
     void clearAnimeResults() {
-        if (content == null) return;
-
-        // Pertahankan komponen utama Home.
-        while (content.getChildCount() > 5) {
-            content.removeViewAt(5);
+        if (searchResultsContainer != null) {
+            searchResultsContainer.removeAllViews();
         }
     }
 
@@ -2847,6 +2873,7 @@ content.addView(xpProgress, xpParams);
         if (content == null) return;
 
         String keyword = q.trim();
+        int requestId = ++searchRequestId;
         clearAnimeResults();
 
         if (searchTask != null) handler.removeCallbacks(searchTask);
@@ -2857,9 +2884,7 @@ content.addView(xpProgress, xpParams);
         }
 
         heading("🔎 Search: " + keyword);
-        content.addView(label("Mencari semua anime...", 14, Color.LTGRAY));
-
-        final int requestId = ++searchRequestId;
+        searchResultsContainer.addView(label("Mencari semua anime...", 14, Color.LTGRAY));
 
         searchTask = () -> searchAnimeOnline(keyword, 1, requestId, false);
         handler.postDelayed(searchTask, 500);
@@ -2964,12 +2989,16 @@ content.addView(xpProgress, xpParams);
 
                 handler.post(() -> {
                     if (requestId != searchRequestId) return;
-                    clearAnimeResults();
-                    heading("🔎 Hasil: " + keyword);
+                    if (!append) {
+                        clearAnimeResults();
+                        searchResultsContainer.addView(
+                            label("🔎 HASIL: " + keyword, 16, Color.WHITE)
+                        );
+                    }
                     if (results.isEmpty()) {
-                        content.addView(label("Anime tidak ditemukan.", 14, Color.LTGRAY));
+                        searchResultsContainer.addView(label("Anime tidak ditemukan.", 14, Color.LTGRAY));
                     } else {
-                        for (Anime a : results) addCard(a);
+                        for (Anime a : results) addCard(a, searchResultsContainer);
                         if (next) {
                             TextView more = label("⬇ MUAT HASIL LAINNYA", 14, Color.WHITE);
                             more.setGravity(Gravity.CENTER);
@@ -2978,7 +3007,7 @@ content.addView(xpProgress, xpParams);
                             more.setOnClickListener(v ->
                                 searchAnimeOnline(keyword, page + 1, requestId, true)
                             );
-                            content.addView(more);
+                            searchResultsContainer.addView(more);
                         }
                     }
                 });
@@ -2988,7 +3017,7 @@ content.addView(xpProgress, xpParams);
                     if (requestId != searchRequestId) return;
                     clearAnimeResults();
                     heading("Pencarian gagal");
-                    content.addView(label(
+                    searchResultsContainer.addView(label(
                         "Periksa koneksi internet lalu coba lagi.",
                         14, Color.LTGRAY
                     ));
@@ -3025,6 +3054,10 @@ content.addView(xpProgress, xpParams);
     }
 
     void addCard(Anime a) {
+        addCard(a, content);
+    }
+
+    void addCard(Anime a, LinearLayout destination) {
         LinearLayout card=new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(10,10,10,10);
@@ -3039,7 +3072,7 @@ content.addView(xpProgress, xpParams);
 
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
         cp.bottomMargin=10;
-        content.addView(card,cp);
+        destination.addView(card,cp);
 
         ImageView poster=new ImageView(this);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -3085,7 +3118,7 @@ content.addView(xpProgress, xpParams);
 
                 if (bitmap != null) {
                     handler.post(() -> {
-                        if (!isFinishing() && target.isAttachedToWindow()) {
+                        if (!isFinishing() && address.equals(target.getTag())) {
                             target.setImageBitmap(bitmap);
                         }
                     });
@@ -3462,10 +3495,12 @@ content.addView(xpProgress, xpParams);
 
     void save() {
         getPreferences(0).edit()
-            .putStringSet("bookmarks",new HashSet<>(bookmarks))
-            .putStringSet("history",new HashSet<>(history))
-            .putStringSet("following",new HashSet<>(following))
+            .putStringSet("bookmarks", new HashSet<>(bookmarks))
+            .putStringSet("history", new HashSet<>(history))
+            .putStringSet("following", new HashSet<>(following))
             .apply();
+
+        saveContinueWatching();
     }
 
     void navigate(String name) {
