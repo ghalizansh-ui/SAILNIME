@@ -49,6 +49,12 @@ public class MainActivity extends Activity {
     LinearLayout continueWatchingContainer;
     android.net.Uri profileAvatarUri;
 static final int PICK_PROFILE_AVATAR = 701;
+    static final int PICK_CREATOR_VIDEO = 702;
+    String creatorUploadAnimeId;
+    String creatorUploadTitle;
+    int creatorUploadNumber;
+    android.net.Uri creatorVideoUri;
+    static final String CREATOR_API = "http://127.0.0.1:3000";
 
     class Anime {
         String title, image, synopsis;
@@ -424,6 +430,20 @@ protected void onActivityResult(
             .apply();
 
         accountScreen();
+    }
+
+    if (requestCode == PICK_CREATOR_VIDEO &&
+        resultCode == RESULT_OK &&
+        data != null &&
+        data.getData() != null) {
+        creatorVideoUri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(
+                creatorVideoUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
+        } catch (Exception ignored) {}
+        uploadCreatorEpisode();
     }
 }
 
@@ -804,6 +824,16 @@ content.addView(xpProgress, xpParams);
                         card.addView(animeTitle);
                         card.addView(animeStatus);
 
+                        Button uploadButton = new Button(this);
+                        uploadButton.setText("＋ UPLOAD EPISODE");
+                        card.addView(uploadButton);
+                        uploadButton.setOnClickListener(v ->
+                            ensureBackendAnime(
+                                doc,
+                                title == null ? "Tanpa judul" : title
+                            )
+                        );
+
                         LinearLayout.LayoutParams params =
                             new LinearLayout.LayoutParams(-1, -2);
                         params.setMargins(0, 8, 0, 8);
@@ -880,6 +910,280 @@ content.addView(xpProgress, xpParams);
         });
 
         loadAnime.run();
+    }
+
+
+    void ensureBackendAnime(
+        com.google.firebase.firestore.DocumentSnapshot doc,
+        String animeTitle
+    ) {
+        String backendId = doc.getString("backendId");
+
+        if (backendId != null && !backendId.trim().isEmpty()) {
+            openCreatorEpisodeForm(backendId);
+            return;
+        }
+
+        String description = doc.getString("description");
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(CREATOR_API + "/api/creator/anime");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(15000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty(
+                    "Content-Type", "application/json; charset=UTF-8"
+                );
+
+                JSONObject body = new JSONObject();
+                body.put("title", animeTitle);
+                body.put(
+                    "description",
+                    description == null ? "" : description
+                );
+
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(body.toString().getBytes("UTF-8"));
+                }
+
+                int code = connection.getResponseCode();
+                InputStream stream = code >= 200 && code < 300
+                    ? connection.getInputStream()
+                    : connection.getErrorStream();
+
+                String response = readCreatorResponse(stream);
+                if (code < 200 || code >= 300) {
+                    throw new Exception(response);
+                }
+
+                JSONObject result = new JSONObject(response);
+                String id = result.getJSONObject("data").getString("id");
+
+                doc.getReference().update("backendId", id)
+                    .addOnSuccessListener(unused ->
+                        openCreatorEpisodeForm(id)
+                    )
+                    .addOnFailureListener(error ->
+                        Toast.makeText(
+                            this,
+                            "ID backend gagal disimpan: " +
+                                error.getMessage(),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    );
+
+            } catch (Exception e) {
+                runOnUiThread(() ->
+                    Toast.makeText(
+                        this,
+                        "Gagal menghubungkan backend: " +
+                            e.getMessage(),
+                        Toast.LENGTH_LONG
+                    ).show()
+                );
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    String readCreatorResponse(InputStream input) throws Exception {
+        if (input == null) return "";
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+
+        try (InputStream in = input) {
+            while ((count = in.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+        }
+        return output.toString("UTF-8");
+    }
+
+    void openCreatorEpisodeForm(String backendId) {
+        EditText numberInput = new EditText(this);
+        numberInput.setHint("Nomor episode");
+        numberInput.setInputType(
+            android.text.InputType.TYPE_CLASS_NUMBER
+        );
+
+        EditText titleInput = new EditText(this);
+        titleInput.setHint("Judul episode");
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(20, 8, 20, 8);
+        form.addView(numberInput);
+        form.addView(titleInput);
+
+        new AlertDialog.Builder(this)
+            .setTitle("Upload Episode")
+            .setView(form)
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("PILIH VIDEO", (dialog, which) -> {
+                try {
+                    int number = Integer.parseInt(
+                        numberInput.getText().toString().trim()
+                    );
+                    String title = titleInput.getText()
+                        .toString().trim();
+
+                    if (number < 1 || title.isEmpty()) {
+                        throw new Exception();
+                    }
+
+                    creatorUploadAnimeId = backendId;
+                    creatorUploadNumber = number;
+                    creatorUploadTitle = title;
+
+                    Intent picker = new Intent(
+                        Intent.ACTION_OPEN_DOCUMENT
+                    );
+                    picker.setType("video/*");
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                    );
+                    startActivityForResult(
+                        picker, PICK_CREATOR_VIDEO
+                    );
+
+                } catch (Exception e) {
+                    Toast.makeText(
+                        this,
+                        "Nomor dan judul episode harus valid.",
+                        Toast.LENGTH_SHORT
+                    ).show();
+                }
+            })
+            .show();
+    }
+
+    void uploadCreatorEpisode() {
+        if (creatorVideoUri == null ||
+            creatorUploadAnimeId == null) return;
+
+        Toast.makeText(
+            this, "Mengunggah video...", Toast.LENGTH_LONG
+        ).show();
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                String boundary =
+                    "----SAILNIME" + System.currentTimeMillis();
+
+                URL url = new URL(
+                    CREATOR_API + "/api/creator/anime/" +
+                    creatorUploadAnimeId + "/upload"
+                );
+
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(180000);
+                connection.setDoOutput(true);
+                connection.setChunkedStreamingMode(64 * 1024);
+                connection.setRequestProperty(
+                    "Content-Type",
+                    "multipart/form-data; boundary=" + boundary
+                );
+
+                try (DataOutputStream out = new DataOutputStream(
+                    connection.getOutputStream()
+                )) {
+                    writeCreatorField(
+                        out, boundary, "number",
+                        String.valueOf(creatorUploadNumber)
+                    );
+                    writeCreatorField(
+                        out, boundary, "title", creatorUploadTitle
+                    );
+
+                    String mime = getContentResolver()
+                        .getType(creatorVideoUri);
+                    if (mime == null) mime = "video/mp4";
+
+                    out.writeBytes("--" + boundary + "\r\n");
+                    out.writeBytes(
+                        "Content-Disposition: form-data; " +
+                        "name=\"video\"; filename=\"episode.mp4\"\r\n"
+                    );
+                    out.writeBytes(
+                        "Content-Type: " + mime + "\r\n\r\n"
+                    );
+
+                    try (InputStream in = getContentResolver()
+                        .openInputStream(creatorVideoUri)) {
+                        if (in == null) {
+                            throw new Exception("File tidak bisa dibaca.");
+                        }
+                        byte[] buffer = new byte[64 * 1024];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, count);
+                        }
+                    }
+
+                    out.writeBytes("\r\n--" + boundary + "--\r\n");
+                    out.flush();
+                }
+
+                int code = connection.getResponseCode();
+                InputStream stream = code >= 200 && code < 300
+                    ? connection.getInputStream()
+                    : connection.getErrorStream();
+
+                String response = readCreatorResponse(stream);
+                if (code < 200 || code >= 300) {
+                    throw new Exception(response);
+                }
+
+                JSONObject result = new JSONObject(response);
+                String message = result.optString(
+                    "message", "Upload berhasil."
+                );
+
+                runOnUiThread(() -> {
+                    Toast.makeText(
+                        this, message, Toast.LENGTH_LONG
+                    ).show();
+                    creatorDashboard();
+                });
+
+            } catch (Exception e) {
+                runOnUiThread(() ->
+                    Toast.makeText(
+                        this,
+                        "Upload gagal: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                    ).show()
+                );
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    void writeCreatorField(
+        DataOutputStream out,
+        String boundary,
+        String name,
+        String value
+    ) throws Exception {
+        out.writeBytes("--" + boundary + "\r\n");
+        out.writeBytes(
+            "Content-Disposition: form-data; name=\"" +
+            name + "\"\r\n\r\n"
+        );
+        out.write(value.getBytes("UTF-8"));
+        out.writeBytes("\r\n");
     }
 
     void affinityScreen() {

@@ -1,0 +1,20 @@
+# Android
+.gradle/
+build/
+**/build/
+local.properties
+
+# Node.js
+backend/node_modules/
+backend/.env
+
+# Database lokal
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+
+# Video upload lokal
+backend/uploads/
+
+# File patch sementara
+patch_v20.py
