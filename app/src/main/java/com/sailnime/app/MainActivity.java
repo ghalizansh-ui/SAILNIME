@@ -12,6 +12,7 @@ import org.json.*;
 import java.net.*;
 import java.io.*;
 import java.util.*;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class MainActivity extends Activity {
 
@@ -21,6 +22,7 @@ public class MainActivity extends Activity {
     LinearLayout root, content;
     EditText search;
     Handler handler = new Handler();
+    FirebaseAuth auth;
     ArrayList<Anime> catalog = new ArrayList<>();
     HashSet<String> bookmarks = new HashSet<>();
     HashSet<String> history = new HashSet<>();
@@ -45,8 +47,155 @@ public class MainActivity extends Activity {
         history = new HashSet<>(getPreferences(0)
             .getStringSet("history", new HashSet<>()));
 
+        auth = FirebaseAuth.getInstance();
+
+        if (auth.getCurrentUser() == null) {
+            authScreen(false);
+        } else {
+            openApp();
+        }
+    }
+
+    void openApp() {
         home();
         loadAnime();
+    }
+
+    void authScreen(boolean register) {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(1);
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(26, 30, 26, 30);
+        page.setBackgroundColor(bg);
+
+        TextView logo = label("SAILNIME ✦", 30, purple);
+        logo.setGravity(Gravity.CENTER);
+        page.addView(logo);
+
+        TextView subtitle = label(
+            register ? "Buat akun baru" : "Selamat datang kembali",
+            15, Color.LTGRAY
+        );
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, 10, 0, 28);
+        page.addView(subtitle);
+
+        EditText email = new EditText(this);
+        email.setSingleLine(true);
+        email.setHint("Email");
+        email.setHintTextColor(Color.LTGRAY);
+        email.setTextColor(Color.WHITE);
+        email.setInputType(33);
+        email.setPadding(15, 12, 15, 12);
+        email.setBackground(shape(panel, 14));
+        page.addView(email, new LinearLayout.LayoutParams(-1, -2));
+
+        EditText password = new EditText(this);
+        password.setSingleLine(true);
+        password.setHint("Password (minimal 6 karakter)");
+        password.setHintTextColor(Color.LTGRAY);
+        password.setTextColor(Color.WHITE);
+        password.setInputType(129);
+        password.setPadding(15, 12, 15, 12);
+        password.setBackground(shape(panel, 14));
+        LinearLayout.LayoutParams pp =
+            new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = 14;
+        page.addView(password, pp);
+
+        Button submit = new Button(this);
+        submit.setText(register ? "BUAT AKUN" : "LOGIN");
+        LinearLayout.LayoutParams sp =
+            new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = 22;
+        page.addView(submit, sp);
+
+        TextView change = label(
+            register ? "Sudah punya akun? Login" : "Belum punya akun? Daftar",
+            14, purple
+        );
+        change.setGravity(Gravity.CENTER);
+        change.setPadding(0, 22, 0, 15);
+        page.addView(change);
+        change.setOnClickListener(v -> authScreen(!register));
+
+        submit.setOnClickListener(v -> {
+            String mail = email.getText().toString().trim();
+            String pass = password.getText().toString();
+
+            if (mail.isEmpty() || pass.isEmpty()) {
+                Toast.makeText(this, "Email dan password wajib diisi",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (pass.length() < 6) {
+                Toast.makeText(this, "Password minimal 6 karakter",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            submit.setEnabled(false);
+            submit.setText("MOHON TUNGGU...");
+
+            if (register) {
+                auth.createUserWithEmailAndPassword(mail, pass)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(this, "Akun berhasil dibuat",
+                                Toast.LENGTH_SHORT).show();
+                            openApp();
+                        } else {
+                            submit.setEnabled(true);
+                            submit.setText("BUAT AKUN");
+                            Toast.makeText(this,
+                                task.getException() != null
+                                    ? task.getException().getMessage()
+                                    : "Pendaftaran gagal",
+                                Toast.LENGTH_LONG).show();
+                        }
+                    });
+            } else {
+                auth.signInWithEmailAndPassword(mail, pass)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(this, "Login berhasil",
+                                Toast.LENGTH_SHORT).show();
+                            openApp();
+                        } else {
+                            submit.setEnabled(true);
+                            submit.setText("LOGIN");
+                            Toast.makeText(this,
+                                task.getException() != null
+                                    ? task.getException().getMessage()
+                                    : "Login gagal",
+                                Toast.LENGTH_LONG).show();
+                        }
+                    });
+            }
+        });
+
+        setContentView(page);
+    }
+
+    void accountScreen() {
+        start("Account Settings");
+        heading("Akun SAILNIME");
+
+        if (auth.getCurrentUser() != null) {
+            content.addView(label(
+                "Email: " + auth.getCurrentUser().getEmail(),
+                15, Color.WHITE
+            ));
+        }
+
+        Button logout = new Button(this);
+        logout.setText("LOGOUT");
+        content.addView(logout);
+        logout.setOnClickListener(v -> {
+            auth.signOut();
+            authScreen(false);
+        });
     }
 
     GradientDrawable shape(int color, int radius) {
@@ -86,7 +235,7 @@ public class MainActivity extends Activity {
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        String[] names={"Home","Explore","Bookmark","History"};
+        String[] names={"Home","Explore","Bookmark","History","Account"};
 
         for(String n:names) {
             TextView item=label(n,12,purple);
@@ -407,6 +556,8 @@ public class MainActivity extends Activity {
             showList("My Bookmark",bookmarks);
         } else if(name.equals("History")) {
             showList("Watch History",history);
+        } else if(name.equals("Account")) {
+            accountScreen();
         }
     }
 }

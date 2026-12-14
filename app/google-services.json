@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "505296602610",
+    "project_id": "sailnime",
+    "storage_bucket": "sailnime.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:505296602610:android:bb8b45445c53f4dde5976b",
+        "android_client_info": {
+          "package_name": "com.sailnime.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjkye_mHInMMNjAOsS4ip1XdBasrCJDdg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
