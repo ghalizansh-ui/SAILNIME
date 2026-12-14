@@ -2390,6 +2390,49 @@ content.addView(xpProgress, xpParams);
             }
         });
 
+        heading("▶ ANIME PLAYER");
+
+        Button playEpisode = new Button(this);
+        playEpisode.setText("▶  PUTAR EPISODE");
+        playEpisode.setTextColor(Color.WHITE);
+        playEpisode.setBackgroundTintList(
+            android.content.res.ColorStateList.valueOf(
+                Color.rgb(110, 55, 155)
+            )
+        );
+
+        content.addView(playEpisode);
+
+        playEpisode.setOnClickListener(v -> {
+            try {
+                int ep = Integer.parseInt(
+                    episodeInput.getText().toString().trim()
+                );
+
+                if (ep < 1) throw new NumberFormatException();
+
+                continueWatching.put(a.title, ep);
+                saveContinueWatching();
+
+                Intent intent = new Intent(
+                    MainActivity.this,
+                    PlayerActivity.class
+                );
+
+                intent.putExtra("anime_title", a.title);
+                intent.putExtra("episode", ep);
+
+                startActivity(intent);
+
+            } catch (Exception e) {
+                Toast.makeText(
+                    MainActivity.this,
+                    "Masukkan nomor episode yang valid.",
+                    Toast.LENGTH_SHORT
+                ).show();
+            }
+        });
+
         Button bookmark = new Button(this);
         bookmark.setText(bookmarks.contains(a.title)
             ? "♥  HAPUS BOOKMARK"
