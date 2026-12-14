@@ -2499,7 +2499,7 @@ content.addView(xpProgress, xpParams);
             "Pilih episode yang ingin kamu tonton.",
             12, Color.LTGRAY
         );
-        content.addView(episodeInfo);
+        content.addView(episodeListHint);
 
         for (int i = 1; i <= totalEpisodes; i++) {
             final int episodeNumber = i;
