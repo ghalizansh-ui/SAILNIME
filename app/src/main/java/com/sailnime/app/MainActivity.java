@@ -2723,23 +2723,163 @@ content.addView(xpProgress, xpParams);
         addLoadMoreButton();
     }
 
+    Runnable searchTask;
+    int searchRequestId = 0;
+
     void showSearch(String q) {
         if (content == null) return;
 
+        String keyword = q.trim();
         clearAnimeResults();
 
-        heading(q.trim().isEmpty()
-            ? "🔥 Popular Anime"
-            : "Search Results");
+        if (searchTask != null) handler.removeCallbacks(searchTask);
 
-        for (Anime a : catalog) {
-            if (q.trim().isEmpty() ||
-                a.title.toLowerCase().contains(q.toLowerCase())) {
-                addCard(a);
-            }
+        if (keyword.isEmpty()) {
+            showHomeRails();
+            return;
         }
 
-        if (q.trim().isEmpty()) addLoadMoreButton();
+        heading("🔎 Search: " + keyword);
+        content.addView(label("Mencari semua anime...", 14, Color.LTGRAY));
+
+        final int requestId = ++searchRequestId;
+
+        searchTask = () -> searchAnimeOnline(keyword, 1, requestId, false);
+        handler.postDelayed(searchTask, 500);
+    }
+
+    void searchAnimeOnline(
+        String keyword, int page, int requestId, boolean append
+    ) {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                String escaped = JSONObject.quote(keyword);
+                String gql = "query { Page(page:" + page +
+                    ", perPage:30) { pageInfo { hasNextPage } media(search:" +
+                    escaped + ", type:ANIME, isAdult:false, sort:SEARCH_MATCH) {" +
+                    " title { romaji english } coverImage { large }" +
+                    " description(asHtml:false) averageScore episodes genres" +
+                    " nextAiringEpisode { airingAt episode } } } }";
+
+                JSONObject payload = new JSONObject();
+                payload.put("query", gql);
+
+                c = (HttpURLConnection) new URL(
+                    "https://graphql.anilist.co"
+                ).openConnection();
+                c.setRequestMethod("POST");
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(20000);
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int status = c.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                    ? c.getInputStream() : c.getErrorStream();
+
+                if (stream == null) throw new Exception("HTTP " + status);
+
+                StringBuilder out = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = r.readLine()) != null) out.append(line);
+                }
+
+                if (status < 200 || status >= 300)
+                    throw new Exception("HTTP " + status);
+
+                JSONObject pageData = new JSONObject(out.toString())
+                    .getJSONObject("data").getJSONObject("Page");
+
+                JSONArray items = pageData.getJSONArray("media");
+                boolean next = pageData.getJSONObject("pageInfo")
+                    .optBoolean("hasNextPage", false);
+
+                ArrayList<Anime> results = new ArrayList<>();
+
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject a = items.getJSONObject(i);
+                    JSONObject titles = a.getJSONObject("title");
+
+                    String name = titles.optString("english", "");
+                    if (name.trim().isEmpty())
+                        name = titles.optString("romaji", "Anime");
+
+                    String image = a.getJSONObject("coverImage")
+                        .optString("large", "");
+
+                    String synopsis = android.text.Html.fromHtml(
+                        a.optString("description", "Sinopsis belum tersedia.")
+                    ).toString().replaceAll("\\s+", " ").trim();
+
+                    String score = a.isNull("averageScore")
+                        ? "-" : String.valueOf(a.optInt("averageScore"));
+
+                    String episodes = a.isNull("episodes")
+                        ? "?" : String.valueOf(a.optInt("episodes"));
+
+                    JSONArray genres = a.optJSONArray("genres");
+                    StringBuilder gb = new StringBuilder();
+                    if (genres != null) {
+                        for (int j = 0; j < genres.length(); j++) {
+                            if (j > 0) gb.append(", ");
+                            gb.append(genres.optString(j));
+                        }
+                    }
+
+                    Anime anime = new Anime(name, image, score,
+                        episodes, gb.length() == 0 ? "Anime" : gb.toString(),
+                        synopsis);
+
+                    JSONObject airing = a.optJSONObject("nextAiringEpisode");
+                    if (airing != null) {
+                        anime.airingAt = airing.optLong("airingAt", 0);
+                        anime.nextEpisode = airing.optInt("episode", 0);
+                    }
+                    results.add(anime);
+                }
+
+                handler.post(() -> {
+                    if (requestId != searchRequestId) return;
+                    clearAnimeResults();
+                    heading("🔎 Hasil: " + keyword);
+                    if (results.isEmpty()) {
+                        content.addView(label("Anime tidak ditemukan.", 14, Color.LTGRAY));
+                    } else {
+                        for (Anime a : results) addCard(a);
+                        if (next) {
+                            TextView more = label("⬇ MUAT HASIL LAINNYA", 14, Color.WHITE);
+                            more.setGravity(Gravity.CENTER);
+                            more.setPadding(20, 18, 20, 18);
+                            more.setBackgroundColor(panel);
+                            more.setOnClickListener(v ->
+                                searchAnimeOnline(keyword, page + 1, requestId, true)
+                            );
+                            content.addView(more);
+                        }
+                    }
+                });
+
+            } catch (Exception e) {
+                handler.post(() -> {
+                    if (requestId != searchRequestId) return;
+                    clearAnimeResults();
+                    heading("Pencarian gagal");
+                    content.addView(label(
+                        "Periksa koneksi internet lalu coba lagi.",
+                        14, Color.LTGRAY
+                    ));
+                });
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
     }
 
     void applyPressEffect(View view) {
