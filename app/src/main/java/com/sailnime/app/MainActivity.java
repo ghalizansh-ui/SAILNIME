@@ -807,14 +807,14 @@ public class MainActivity extends Activity {
                         transaction.get(guildRef);
 
                     if (user.getString("guildId") != null) {
-                        throw new Exception(
+                        throw new RuntimeException(
                             "Kamu sudah bergabung dengan Guild."
                         );
                     }
 
                     if (!guild.exists() ||
                         !"OPEN".equals(guild.getString("joinMode"))) {
-                        throw new Exception(
+                        throw new RuntimeException(
                             "Guild ini tidak menerima join langsung."
                         );
                     }
@@ -945,12 +945,12 @@ public class MainActivity extends Activity {
 
             if (!guild.exists()
                     || !leaderUid.equals(guild.getString("ownerUid"))) {
-                throw new Exception("Hanya Leader yang bisa mengelola permintaan.");
+                throw new RuntimeException("Hanya Leader yang bisa mengelola permintaan.");
             }
 
             if (!request.exists()
                     || !"PENDING".equals(request.getString("status"))) {
-                throw new Exception("Permintaan sudah diproses.");
+                throw new RuntimeException("Permintaan sudah diproses.");
             }
 
             if (!accept) {
@@ -960,7 +960,7 @@ public class MainActivity extends Activity {
             }
 
             if (user.getString("guildId") != null) {
-                throw new Exception("Pengguna sudah bergabung dengan Guild lain.");
+                throw new RuntimeException("Pengguna sudah bergabung dengan Guild lain.");
             }
 
             Map<String, Object> member = new HashMap<>();
@@ -1065,13 +1065,13 @@ public class MainActivity extends Activity {
                 transaction.get(userRef);
 
             if (Boolean.TRUE.equals(user.getBoolean("hasCreatedGuild"))) {
-                throw new Exception(
+                throw new RuntimeException(
                     "Kesempatan membuat Guild sudah digunakan."
                 );
             }
 
             if (user.getString("guildId") != null) {
-                throw new Exception(
+                throw new RuntimeException(
                     "Kamu sudah menjadi anggota Guild."
                 );
             }
