@@ -35,6 +35,10 @@ public class MainActivity extends Activity {
     Handler handler = new Handler();
     FirebaseAuth auth;
     ArrayList<Anime> catalog = new ArrayList<>();
+    int currentPage = 1;
+    boolean isLoadingMore = false;
+    boolean hasMoreAnime = true;
+
     HashSet<String> bookmarks = new HashSet<>();
     HashSet<String> history = new HashSet<>();
 
@@ -506,11 +510,21 @@ public class MainActivity extends Activity {
     }
 
     void loadAnime() {
+        currentPage = 1;
+        hasMoreAnime = true;
+        loadAnimePage(1, false);
+    }
+
+    void loadAnimePage(int page, boolean append) {
+        if (isLoadingMore || (!hasMoreAnime && append)) return;
+
+        isLoadingMore = true;
+
         new Thread(() -> {
             HttpURLConnection c = null;
             try {
                 String gql =
-                    "query { Page(page:1, perPage:25) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres } } }";
+                    "query { Page(page:" + page + ", perPage:50) { pageInfo { hasNextPage } media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres } } }";
 
                 JSONObject payload = new JSONObject();
                 payload.put("query", gql);
@@ -523,9 +537,7 @@ public class MainActivity extends Activity {
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(20000);
                 c.setDoOutput(true);
-                c.setRequestProperty(
-                    "Content-Type", "application/json"
-                );
+                c.setRequestProperty("Content-Type", "application/json");
                 c.setRequestProperty("Accept", "application/json");
 
                 try (OutputStream os = c.getOutputStream()) {
@@ -544,9 +556,7 @@ public class MainActivity extends Activity {
                 try (BufferedReader r = new BufferedReader(
                     new InputStreamReader(stream, "UTF-8"))) {
                     String line;
-                    while ((line = r.readLine()) != null) {
-                        out.append(line);
-                    }
+                    while ((line = r.readLine()) != null) out.append(line);
                 }
 
                 if (status < 200 || status >= 300) {
@@ -555,8 +565,10 @@ public class MainActivity extends Activity {
 
                 JSONObject response = new JSONObject(out.toString());
                 JSONObject data = response.getJSONObject("data");
-                JSONArray items = data.getJSONObject("Page")
-                    .getJSONArray("media");
+                JSONObject pageData = data.getJSONObject("Page");
+                JSONArray items = pageData.getJSONArray("media");
+                boolean nextPage = pageData.getJSONObject("pageInfo")
+                    .optBoolean("hasNextPage", false);
 
                 ArrayList<Anime> result = new ArrayList<>();
 
@@ -599,20 +611,30 @@ public class MainActivity extends Activity {
                 }
 
                 handler.post(() -> {
-                    catalog.clear();
+                    if (!append) catalog.clear();
                     catalog.addAll(result);
-                    home();
+                    currentPage = page;
+                    hasMoreAnime = nextPage;
+                    isLoadingMore = false;
+
+                    if (append) showCatalog();
+                    else home();
                 });
 
             } catch (Exception e) {
                 handler.post(() -> {
-                    home();
-                    content.removeAllViews();
-                    heading("Katalog gagal dimuat");
-                    content.addView(label(
-                        "Periksa koneksi internet lalu buka ulang aplikasi.",
-                        14, Color.LTGRAY
-                    ));
+                    isLoadingMore = false;
+                    if (!append) {
+                        home();
+                        content.removeAllViews();
+                        heading("Katalog gagal dimuat");
+                        content.addView(label(
+                            "Periksa koneksi internet lalu buka ulang aplikasi.",
+                            14, Color.LTGRAY
+                        ));
+                    } else {
+                        showCatalog();
+                    }
                 });
             } finally {
                 if (c != null) c.disconnect();
@@ -660,6 +682,25 @@ public class MainActivity extends Activity {
         }
 
         for (Anime a : sorted) addCard(a);
+        addLoadMoreButton();
+    }
+
+    void addLoadMoreButton() {
+        if (content == null || !hasMoreAnime) return;
+
+        TextView more = label(
+            "⬇  MUAT ANIME LAINNYA", 14, Color.WHITE
+        );
+        more.setGravity(Gravity.CENTER);
+        more.setPadding(20, 18, 20, 18);
+        more.setBackgroundColor(panel);
+        more.setOnClickListener(v -> {
+            if (!isLoadingMore && hasMoreAnime) {
+                more.setText("Memuat anime...");
+                loadAnimePage(currentPage + 1, true);
+            }
+        });
+        content.addView(more);
     }
 
     void showCatalog() {
@@ -669,6 +710,7 @@ public class MainActivity extends Activity {
         heading("🔥 Popular Anime");
 
         for (Anime a : catalog) addCard(a);
+        addLoadMoreButton();
     }
 
     void showSearch(String q) {
@@ -686,6 +728,8 @@ public class MainActivity extends Activity {
                 addCard(a);
             }
         }
+
+        if (q.trim().isEmpty()) addLoadMoreButton();
     }
 
     void addCard(Anime a) {
