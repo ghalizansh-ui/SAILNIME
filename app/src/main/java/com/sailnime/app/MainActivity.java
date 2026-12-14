@@ -731,24 +731,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    void showSearch(String q) {
-        if (content == null || content.getChildCount() < 3) return;
-
-        if (content.getChildCount() > 3) {
-            content.removeViews(3, content.getChildCount() - 3);
-        }
-
-        TextView h = (TextView) content.getChildAt(2);
-        h.setText(q.trim().isEmpty() ? "🔥 Top Anime" : "Search Results");
-
-        for (Anime a : catalog) {
-            if (q.trim().isEmpty() ||
-                a.title.toLowerCase().contains(q.toLowerCase())) {
-                addCard(a);
-            }
-        }
-    }
-
     void showDetail(Anime a) {
         history.add(a.title);
         save();
