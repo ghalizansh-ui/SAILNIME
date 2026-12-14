@@ -317,23 +317,210 @@ public class MainActivity extends Activity {
     }
 
     void accountScreen() {
-        start("Account Settings");
-        heading("Akun SAILNIME");
+        start("My Profile");
+        android.content.SharedPreferences prefs = getPreferences(0);
 
-        if (auth.getCurrentUser() != null) {
-            content.addView(label(
-                "Email: " + auth.getCurrentUser().getEmail(),
-                15, Color.WHITE
-            ));
+        String email = auth.getCurrentUser() != null &&
+            auth.getCurrentUser().getEmail() != null
+            ? auth.getCurrentUser().getEmail() : "Pengguna SAILNIME";
+
+        String username = prefs.getString(
+            "profile_username",
+            auth.getCurrentUser() != null &&
+            auth.getCurrentUser().getDisplayName() != null
+                ? auth.getCurrentUser().getDisplayName()
+                : email.split("@")[0]
+        );
+
+        String guild = prefs.getString(
+            "profile_guild", "Belum bergabung"
+        );
+
+        int xp = prefs.getInt("profile_xp", 0);
+        int level = (xp / 100) + 1;
+        int progress = xp % 100;
+
+        heading("PROFILE");
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(1);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(18, 24, 18, 22);
+        card.setBackground(shape(panel, 20));
+
+        TextView avatar = label(
+            username.substring(0, 1).toUpperCase(Locale.ROOT),
+            32, Color.WHITE
+        );
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(shape(
+            Color.rgb(105, 55, 155), 100
+        ));
+        LinearLayout.LayoutParams ap =
+            new LinearLayout.LayoutParams(76, 76);
+        card.addView(avatar, ap);
+
+        TextView name = label(username, 22, Color.WHITE);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(0, 14, 0, 4);
+        card.addView(name);
+
+        TextView mail = label(email, 12, Color.LTGRAY);
+        mail.setGravity(Gravity.CENTER);
+        card.addView(mail);
+
+        TextView guildText = label(
+            "✦ " + guild, 13, purple
+        );
+        guildText.setGravity(Gravity.CENTER);
+        guildText.setPadding(0, 12, 0, 12);
+        card.addView(guildText);
+
+        content.addView(card);
+
+        heading("LEVEL & EXPERIENCE");
+
+        LinearLayout xpCard = new LinearLayout(this);
+        xpCard.setOrientation(1);
+        xpCard.setPadding(16, 16, 16, 16);
+        xpCard.setBackground(shape(panel, 16));
+
+        TextView levelText = label(
+            "LEVEL " + level, 20, Color.WHITE
+        );
+        xpCard.addView(levelText);
+
+        TextView xpText = label(
+            xp + " XP  •  " + progress + "/100 menuju level berikutnya",
+            12, Color.LTGRAY
+        );
+        xpText.setPadding(0, 8, 0, 10);
+        xpCard.addView(xpText);
+
+        ProgressBar xpBar = new ProgressBar(
+            this, null, android.R.attr.progressBarStyleHorizontal
+        );
+        xpBar.setMax(100);
+        xpBar.setProgress(progress);
+        xpCard.addView(xpBar,
+            new LinearLayout.LayoutParams(-1, 12));
+
+        content.addView(xpCard);
+
+        heading("ANIME FAVORIT");
+
+        TextView favoriteCount = label(
+            "Total bookmark: " + bookmarks.size(),
+            13, Color.LTGRAY
+        );
+        content.addView(favoriteCount);
+
+        if (bookmarks.isEmpty()) {
+            TextView empty = label(
+                "Belum ada anime favorit. Tambahkan anime ke Bookmark!",
+                13, Color.LTGRAY
+            );
+            empty.setPadding(0, 10, 0, 10);
+            content.addView(empty);
+        } else {
+            for (String favorite : bookmarks) {
+                TextView item = label("♡  " + favorite, 14, Color.WHITE);
+                item.setPadding(14, 12, 14, 12);
+                item.setBackground(shape(panel, 12));
+                LinearLayout.LayoutParams ip =
+                    new LinearLayout.LayoutParams(-1, -2);
+                ip.setMargins(0, 5, 0, 5);
+                content.addView(item, ip);
+            }
         }
+
+        heading("AKTIVITAS");
+
+        TextView stats = label(
+            "Anime di Bookmark: " + bookmarks.size() +
+            "\nAnime di Following: " + following.size() +
+            "\nRiwayat anime: " + history.size() +
+            "\nDurasi menonton: Segera hadir",
+            14, Color.WHITE
+        );
+        stats.setPadding(16, 16, 16, 16);
+        stats.setBackground(shape(panel, 16));
+        content.addView(stats);
+
+        Button edit = new Button(this);
+        edit.setText("EDIT PROFILE");
+        content.addView(edit);
+        edit.setOnClickListener(v -> editProfileDialog());
 
         Button logout = new Button(this);
         logout.setText("LOGOUT");
         content.addView(logout);
+
         logout.setOnClickListener(v -> {
             auth.signOut();
             authScreen(false);
         });
+    }
+
+    void editProfileDialog() {
+        android.content.SharedPreferences prefs = getPreferences(0);
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(1);
+        form.setPadding(22, 12, 22, 4);
+
+        EditText usernameInput = new EditText(this);
+        usernameInput.setSingleLine(true);
+        usernameInput.setHint("Username");
+        usernameInput.setTextColor(Color.WHITE);
+        usernameInput.setHintTextColor(Color.LTGRAY);
+        usernameInput.setText(prefs.getString(
+            "profile_username",
+            auth.getCurrentUser() != null &&
+            auth.getCurrentUser().getDisplayName() != null
+                ? auth.getCurrentUser().getDisplayName()
+                : auth.getCurrentUser() != null &&
+                  auth.getCurrentUser().getEmail() != null
+                    ? auth.getCurrentUser().getEmail().split("@")[0]
+                    : "Anime Explorer"
+        ));
+        form.addView(usernameInput);
+
+        EditText guildInput = new EditText(this);
+        guildInput.setSingleLine(true);
+        guildInput.setHint("Nama Guild");
+        guildInput.setTextColor(Color.WHITE);
+        guildInput.setHintTextColor(Color.LTGRAY);
+        guildInput.setText(prefs.getString(
+            "profile_guild", "Belum bergabung"
+        ));
+        form.addView(guildInput);
+
+        new AlertDialog.Builder(this)
+            .setTitle("Edit Profile")
+            .setView(form)
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("SIMPAN", (dialog, which) -> {
+                String newName = usernameInput.getText()
+                    .toString().trim();
+                String newGuild = guildInput.getText()
+                    .toString().trim();
+
+                if (newName.isEmpty()) newName = "Anime Explorer";
+                if (newGuild.isEmpty()) newGuild = "Belum bergabung";
+
+                prefs.edit()
+                    .putString("profile_username", newName)
+                    .putString("profile_guild", newGuild)
+                    .apply();
+
+                accountScreen();
+                Toast.makeText(
+                    this, "Profil berhasil disimpan",
+                    Toast.LENGTH_SHORT
+                ).show();
+            })
+            .show();
     }
 
     GradientDrawable shape(int color, int radius) {
