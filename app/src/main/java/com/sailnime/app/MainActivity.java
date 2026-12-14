@@ -13,6 +13,17 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 import com.google.firebase.auth.FirebaseAuth;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.GoogleAuthProvider;
 
 public class MainActivity extends Activity {
 
@@ -110,6 +121,14 @@ public class MainActivity extends Activity {
         sp.topMargin = 22;
         page.addView(submit, sp);
 
+        Button google = new Button(this);
+        google.setText("LANJUTKAN DENGAN GOOGLE");
+        LinearLayout.LayoutParams gp =
+            new LinearLayout.LayoutParams(-1, -2);
+        gp.topMargin = 10;
+        page.addView(google, gp);
+        google.setOnClickListener(v -> googleSignIn());
+
         TextView change = label(
             register ? "Sudah punya akun? Login" : "Belum punya akun? Daftar",
             14, purple
@@ -176,6 +195,111 @@ public class MainActivity extends Activity {
         });
 
         setContentView(page);
+    }
+
+    void googleSignIn() {
+        try {
+            GetGoogleIdOption googleOption =
+                new GetGoogleIdOption.Builder()
+                    .setServerClientId(
+                        getString(R.string.default_web_client_id)
+                    )
+                    .setFilterByAuthorizedAccounts(false)
+                    .build();
+
+            GetCredentialRequest request =
+                new GetCredentialRequest.Builder()
+                    .addCredentialOption(googleOption)
+                    .build();
+
+            CredentialManager manager =
+                CredentialManager.create(this);
+
+            manager.getCredentialAsync(
+                this,
+                request,
+                new CancellationSignal(),
+                command -> handler.post(command),
+                new CredentialManagerCallback<
+                    GetCredentialResponse, GetCredentialException>() {
+
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        Credential credential = result.getCredential();
+
+                        if (credential instanceof CustomCredential
+                            && GoogleIdTokenCredential
+                                .TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                .equals(credential.getType())) {
+
+                            try {
+                                GoogleIdTokenCredential googleCredential =
+                                    GoogleIdTokenCredential.createFrom(
+                                        ((CustomCredential) credential).getData()
+                                    );
+
+                                AuthCredential firebaseCredential =
+                                    GoogleAuthProvider.getCredential(
+                                        googleCredential.getIdToken(), null
+                                    );
+
+                                auth.signInWithCredential(firebaseCredential)
+                                    .addOnCompleteListener(MainActivity.this,
+                                        task -> {
+                                            if (task.isSuccessful()) {
+                                                Toast.makeText(
+                                                    MainActivity.this,
+                                                    "Login Google berhasil",
+                                                    Toast.LENGTH_SHORT
+                                                ).show();
+                                                openApp();
+                                            } else {
+                                                Toast.makeText(
+                                                    MainActivity.this,
+                                                    "Login Firebase gagal: " +
+                                                    (task.getException() != null
+                                                        ? task.getException().getMessage()
+                                                        : "Unknown error"),
+                                                    Toast.LENGTH_LONG
+                                                ).show();
+                                            }
+                                        });
+
+                            } catch (Exception e) {
+                                Toast.makeText(
+                                    MainActivity.this,
+                                    "Gagal membaca akun Google: " +
+                                    e.getMessage(),
+                                    Toast.LENGTH_LONG
+                                ).show();
+                            }
+                        } else {
+                            Toast.makeText(
+                                MainActivity.this,
+                                "Jenis akun tidak didukung",
+                                Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        Toast.makeText(
+                            MainActivity.this,
+                            "Google Sign-In: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                        ).show();
+                    }
+                }
+            );
+
+        } catch (Exception e) {
+            Toast.makeText(
+                this,
+                "Google Sign-In gagal: " + e.getMessage(),
+                Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     void accountScreen() {

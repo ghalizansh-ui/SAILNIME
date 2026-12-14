@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "505296602610",
+    "firebase_url": "https://sailnime-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "sailnime",
     "storage_bucket": "sailnime.firebasestorage.app"
   },
@@ -12,7 +13,12 @@
           "package_name": "com.sailnime.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "505296602610-iipas1bass6a678liu2tdolink66ffuu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBjkye_mHInMMNjAOsS4ip1XdBasrCJDdg"
@@ -20,7 +26,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "505296602610-iipas1bass6a678liu2tdolink66ffuu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -1,0 +1,563 @@
+package com.sailnime.app;
+
+import android.app.*;
+import android.os.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import android.text.*;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+import java.util.*;
+import com.google.firebase.auth.FirebaseAuth;
+
+public class MainActivity extends Activity {
+
+    int bg = Color.rgb(12,10,20);
+    int panel = Color.rgb(29,23,42);
+    int purple = Color.rgb(180,100,255);
+    LinearLayout root, content;
+    EditText search;
+    Handler handler = new Handler();
+    FirebaseAuth auth;
+    ArrayList<Anime> catalog = new ArrayList<>();
+    HashSet<String> bookmarks = new HashSet<>();
+    HashSet<String> history = new HashSet<>();
+
+    class Anime {
+        String title, image, synopsis;
+        String score, episodes, genre;
+
+        Anime(String t, String i, String s, String ep, String g, String sy) {
+            title=t; image=i; score=s; episodes=ep; genre=g; synopsis=sy;
+        }
+    }
+
+    @Override
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+
+        bookmarks = new HashSet<>(getPreferences(0)
+            .getStringSet("bookmarks", new HashSet<>()));
+        history = new HashSet<>(getPreferences(0)
+            .getStringSet("history", new HashSet<>()));
+
+        auth = FirebaseAuth.getInstance();
+
+        if (auth.getCurrentUser() == null) {
+            authScreen(false);
+        } else {
+            openApp();
+        }
+    }
+
+    void openApp() {
+        home();
+        loadAnime();
+    }
+
+    void authScreen(boolean register) {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(1);
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(26, 30, 26, 30);
+        page.setBackgroundColor(bg);
+
+        TextView logo = label("SAILNIME ✦", 30, purple);
+        logo.setGravity(Gravity.CENTER);
+        page.addView(logo);
+
+        TextView subtitle = label(
+            register ? "Buat akun baru" : "Selamat datang kembali",
+            15, Color.LTGRAY
+        );
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, 10, 0, 28);
+        page.addView(subtitle);
+
+        EditText email = new EditText(this);
+        email.setSingleLine(true);
+        email.setHint("Email");
+        email.setHintTextColor(Color.LTGRAY);
+        email.setTextColor(Color.WHITE);
+        email.setInputType(33);
+        email.setPadding(15, 12, 15, 12);
+        email.setBackground(shape(panel, 14));
+        page.addView(email, new LinearLayout.LayoutParams(-1, -2));
+
+        EditText password = new EditText(this);
+        password.setSingleLine(true);
+        password.setHint("Password (minimal 6 karakter)");
+        password.setHintTextColor(Color.LTGRAY);
+        password.setTextColor(Color.WHITE);
+        password.setInputType(129);
+        password.setPadding(15, 12, 15, 12);
+        password.setBackground(shape(panel, 14));
+        LinearLayout.LayoutParams pp =
+            new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = 14;
+        page.addView(password, pp);
+
+        Button submit = new Button(this);
+        submit.setText(register ? "BUAT AKUN" : "LOGIN");
+        LinearLayout.LayoutParams sp =
+            new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = 22;
+        page.addView(submit, sp);
+
+        TextView change = label(
+            register ? "Sudah punya akun? Login" : "Belum punya akun? Daftar",
+            14, purple
+        );
+        change.setGravity(Gravity.CENTER);
+        change.setPadding(0, 22, 0, 15);
+        page.addView(change);
+        change.setOnClickListener(v -> authScreen(!register));
+
+        submit.setOnClickListener(v -> {
+            String mail = email.getText().toString().trim();
+            String pass = password.getText().toString();
+
+            if (mail.isEmpty() || pass.isEmpty()) {
+                Toast.makeText(this, "Email dan password wajib diisi",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (pass.length() < 6) {
+                Toast.makeText(this, "Password minimal 6 karakter",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            submit.setEnabled(false);
+            submit.setText("MOHON TUNGGU...");
+
+            if (register) {
+                auth.createUserWithEmailAndPassword(mail, pass)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(this, "Akun berhasil dibuat",
+                                Toast.LENGTH_SHORT).show();
+                            openApp();
+                        } else {
+                            submit.setEnabled(true);
+                            submit.setText("BUAT AKUN");
+                            Toast.makeText(this,
+                                task.getException() != null
+                                    ? task.getException().getMessage()
+                                    : "Pendaftaran gagal",
+                                Toast.LENGTH_LONG).show();
+                        }
+                    });
+            } else {
+                auth.signInWithEmailAndPassword(mail, pass)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(this, "Login berhasil",
+                                Toast.LENGTH_SHORT).show();
+                            openApp();
+                        } else {
+                            submit.setEnabled(true);
+                            submit.setText("LOGIN");
+                            Toast.makeText(this,
+                                task.getException() != null
+                                    ? task.getException().getMessage()
+                                    : "Login gagal",
+                                Toast.LENGTH_LONG).show();
+                        }
+                    });
+            }
+        });
+
+        setContentView(page);
+    }
+
+    void accountScreen() {
+        start("Account Settings");
+        heading("Akun SAILNIME");
+
+        if (auth.getCurrentUser() != null) {
+            content.addView(label(
+                "Email: " + auth.getCurrentUser().getEmail(),
+                15, Color.WHITE
+            ));
+        }
+
+        Button logout = new Button(this);
+        logout.setText("LOGOUT");
+        content.addView(logout);
+        logout.setOnClickListener(v -> {
+            auth.signOut();
+            authScreen(false);
+        });
+    }
+
+    GradientDrawable shape(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
+    }
+
+    TextView label(String s, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setTypeface(null, 1);
+        return t;
+    }
+
+    void start(String subtitle) {
+        root = new LinearLayout(this);
+        root.setOrientation(1);
+        root.setPadding(18,16,18,8);
+        root.setBackgroundColor(bg);
+
+        TextView logo = label("SAILNIME ✦",25,purple);
+        root.addView(logo);
+
+        TextView sub = label(subtitle,13,Color.LTGRAY);
+        sub.setPadding(0,5,0,12);
+        root.addView(sub);
+
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(1);
+        scroll.addView(content);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        String[] names={"Home","Explore","Bookmark","History","Account"};
+
+        for(String n:names) {
+            TextView item=label(n,12,purple);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(4,16,4,16);
+            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            item.setOnClickListener(v -> navigate(n));
+        }
+
+        root.addView(nav);
+        setContentView(root);
+    }
+
+    void heading(String s) {
+        TextView t=label(s,19,Color.WHITE);
+        t.setPadding(0,20,0,12);
+        content.addView(t);
+    }
+
+    void home() {
+        start("Discover your next adventure");
+
+        TextView hero=label(
+            "ANIME UNIVERSE\n\nYour next favorite anime awaits.\n\n✦ EXPLORE NOW",
+            22,Color.WHITE);
+        hero.setPadding(20,25,20,25);
+        hero.setBackground(shape(Color.rgb(76,34,112),22));
+        content.addView(hero);
+
+        search=new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("Search anime...");
+        search.setHintTextColor(Color.LTGRAY);
+        search.setTextColor(Color.WHITE);
+        search.setPadding(15,12,15,12);
+        search.setBackground(shape(panel,16));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.topMargin=16;
+        content.addView(search,p);
+
+        heading("🔥 Top Anime");
+        TextView loading=label("Memuat katalog anime...",14,Color.LTGRAY);
+        content.addView(loading);
+
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+            public void onTextChanged(CharSequence s,int a,int b,int c) {
+                showSearch(s.toString());
+            }
+            public void afterTextChanged(Editable e){}
+        });
+
+        if(!catalog.isEmpty()) showCatalog();
+    }
+
+    void loadAnime() {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                String gql =
+                    "query { Page(page:1, perPage:25) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres } } }";
+
+                JSONObject payload = new JSONObject();
+                payload.put("query", gql);
+
+                c = (HttpURLConnection) new URL(
+                    "https://graphql.anilist.co"
+                ).openConnection();
+
+                c.setRequestMethod("POST");
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(20000);
+                c.setDoOutput(true);
+                c.setRequestProperty(
+                    "Content-Type", "application/json"
+                );
+                c.setRequestProperty("Accept", "application/json");
+
+                try (OutputStream os = c.getOutputStream()) {
+                    os.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int status = c.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                    ? c.getInputStream() : c.getErrorStream();
+
+                if (stream == null) {
+                    throw new Exception("HTTP " + status);
+                }
+
+                StringBuilder out = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        out.append(line);
+                    }
+                }
+
+                if (status < 200 || status >= 300) {
+                    throw new Exception("Server HTTP " + status);
+                }
+
+                JSONObject response = new JSONObject(out.toString());
+                JSONObject data = response.getJSONObject("data");
+                JSONArray items = data.getJSONObject("Page")
+                    .getJSONArray("media");
+
+                ArrayList<Anime> result = new ArrayList<>();
+
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject a = items.getJSONObject(i);
+                    JSONObject titles = a.getJSONObject("title");
+
+                    String name = titles.optString("english", "");
+                    if (name.trim().isEmpty()) {
+                        name = titles.optString("romaji", "Anime");
+                    }
+
+                    String image = a.getJSONObject("coverImage")
+                        .optString("large", "");
+
+                    String rawSynopsis = a.optString(
+                        "description", "Sinopsis belum tersedia."
+                    );
+                    String synopsis = android.text.Html
+                        .fromHtml(rawSynopsis).toString()
+                        .replace("\\u00a0", " ")
+                        .replaceAll("\\s+", " ")
+                        .trim();
+
+                    String score = a.isNull("averageScore")
+                        ? "-" : String.valueOf(a.getInt("averageScore"));
+
+                    String episodes = a.isNull("episodes")
+                        ? "?" : String.valueOf(a.getInt("episodes"));
+
+                    String genre = "Anime";
+                    JSONArray genres = a.optJSONArray("genres");
+                    if (genres != null && genres.length() > 0) {
+                        genre = genres.optString(0, "Anime");
+                    }
+
+                    result.add(new Anime(
+                        name, image, score, episodes, genre, synopsis
+                    ));
+                }
+
+                handler.post(() -> {
+                    catalog.clear();
+                    catalog.addAll(result);
+                    home();
+                });
+
+            } catch (Exception e) {
+                handler.post(() -> {
+                    home();
+                    content.removeAllViews();
+                    heading("Katalog gagal dimuat");
+                    content.addView(label(
+                        "Periksa koneksi internet lalu buka ulang aplikasi.",
+                        14, Color.LTGRAY
+                    ));
+                });
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
+    }
+
+    void showCatalog() {
+        if (content == null) return;
+
+        if (content.getChildCount() > 3) {
+            content.removeViews(3, content.getChildCount() - 3);
+        }
+
+        for (int i = content.getChildCount() - 1; i >= 3; i--) {
+            content.removeViewAt(i);
+        }
+
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (content.getChildAt(i) instanceof TextView) {
+                TextView t = (TextView) content.getChildAt(i);
+                if (t.getText().toString().equals("Memuat katalog anime...")) {
+                    content.removeViewAt(i);
+                    break;
+                }
+            }
+        }
+
+        for (Anime a : catalog) addCard(a);
+    }
+
+    void addCard(Anime a) {
+        LinearLayout card=new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(10,10,10,10);
+        card.setBackground(shape(panel,16));
+
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+        cp.bottomMargin=10;
+        content.addView(card,cp);
+
+        ImageView poster=new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackground(shape(Color.rgb(60,40,80),12));
+        card.addView(poster,new LinearLayout.LayoutParams(88,118));
+        loadImage(a.image,poster);
+
+        LinearLayout info=new LinearLayout(this);
+        info.setOrientation(1);
+        info.setPadding(12,0,0,0);
+        card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+
+        info.addView(label(a.title,15,Color.WHITE));
+        info.addView(label("★ "+a.score+"  •  "+a.episodes+" eps",12,purple));
+        info.addView(label(a.genre,12,Color.LTGRAY));
+
+        TextView detail=label("LIHAT DETAIL  ›",11,purple);
+        detail.setPadding(0,12,0,0);
+        info.addView(detail);
+
+        card.setOnClickListener(v -> showDetail(a));
+    }
+
+    void loadImage(String address,ImageView target) {
+        if(address.isEmpty())return;
+        new Thread(() -> {
+            try {
+                URL url=new URL(address);
+                Bitmap bitmap=BitmapFactory.decodeStream(url.openStream());
+                handler.post(() -> target.setImageBitmap(bitmap));
+            } catch(Exception ignored){}
+        }).start();
+    }
+
+    void showSearch(String q) {
+        if (content == null || content.getChildCount() < 3) return;
+
+        if (content.getChildCount() > 3) {
+            content.removeViews(3, content.getChildCount() - 3);
+        }
+
+        TextView h = (TextView) content.getChildAt(2);
+        h.setText(q.trim().isEmpty() ? "🔥 Top Anime" : "Search Results");
+
+        for (Anime a : catalog) {
+            if (q.trim().isEmpty() ||
+                a.title.toLowerCase().contains(q.toLowerCase())) {
+                addCard(a);
+            }
+        }
+    }
+
+    void showDetail(Anime a) {
+        history.add(a.title);
+        save();
+
+        start("Anime Details");
+
+        ImageView poster=new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        content.addView(poster,new LinearLayout.LayoutParams(-1,230));
+        loadImage(a.image,poster);
+
+        heading(a.title);
+        content.addView(label(
+            "★ "+a.score+"    •    "+a.episodes+" Episodes",
+            14,purple));
+        heading("Synopsis");
+        TextView synopsis=label(a.synopsis,14,Color.LTGRAY);
+        synopsis.setTypeface(null,0);
+        content.addView(synopsis);
+
+        Button bookmark=new Button(this);
+        bookmark.setText(bookmarks.contains(a.title)
+            ?"Hapus Bookmark":"Tambah Bookmark");
+        content.addView(bookmark);
+        bookmark.setOnClickListener(v -> {
+            if(bookmarks.contains(a.title)) bookmarks.remove(a.title);
+            else bookmarks.add(a.title);
+            save();
+            showDetail(a);
+        });
+
+        heading("Episodes");
+        content.addView(label(
+            "Daftar episode dan pemutar resmi akan diintegrasikan berikutnya.",
+            13,Color.LTGRAY));
+    }
+
+    void showList(String title,HashSet<String> names) {
+        start(title);
+        heading(title);
+        for(String n:names) {
+            for(Anime a:catalog) {
+                if(a.title.equals(n)) addCard(a);
+            }
+        }
+    }
+
+    void save() {
+        getPreferences(0).edit()
+            .putStringSet("bookmarks",new HashSet<>(bookmarks))
+            .putStringSet("history",new HashSet<>(history))
+            .apply();
+    }
+
+    void navigate(String name) {
+        if(name.equals("Home")) {
+            home();
+        } else if(name.equals("Explore")) {
+            start("Explore Anime");
+            heading("Discover");
+            showCatalog();
+        } else if(name.equals("Bookmark")) {
+            showList("My Bookmark",bookmarks);
+        } else if(name.equals("History")) {
+            showList("Watch History",history);
+        } else if(name.equals("Account")) {
+            accountScreen();
+        }
+    }
+}
