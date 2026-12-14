@@ -338,32 +338,62 @@ public class MainActivity extends Activity {
     void start(String subtitle) {
         root = new LinearLayout(this);
         root.setOrientation(1);
-        root.setPadding(18,16,18,8);
+        root.setPadding(18, 16, 18, 8);
         root.setBackgroundColor(bg);
 
-        TextView logo = label("SAILNIME ✦",25,purple);
-        root.addView(logo);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(1);
+        header.setPadding(2, 4, 2, 14);
 
-        TextView sub = label(subtitle,13,Color.LTGRAY);
-        sub.setPadding(0,5,0,12);
-        root.addView(sub);
+        TextView logo = label("SAILNIME ✦", 25, purple);
+        header.addView(logo);
+
+        TextView sub = label(subtitle, 12, Color.LTGRAY);
+        sub.setPadding(0, 5, 0, 0);
+        header.addView(sub);
+
+        root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+
         content = new LinearLayout(this);
         content.setOrientation(1);
         scroll.addView(content);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(55, 43, 70));
+        root.addView(divider, new LinearLayout.LayoutParams(-1, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        String[] names={"Home","Explore","Bookmark","History","Account"};
+        nav.setPadding(0, 5, 0, 2);
+        nav.setBackgroundColor(bg);
 
-        for(String n:names) {
-            TextView item=label(n,12,purple);
+        String[] names = {"Home", "Explore", "Bookmark", "History", "Account"};
+        String[] icons = {"⌂", "⌕", "♡", "◷", "●"};
+
+        for (int i = 0; i < names.length; i++) {
+            final String name = names[i];
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(1);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(4,16,4,16);
-            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
-            item.setOnClickListener(v -> navigate(n));
+            item.setPadding(2, 7, 2, 7);
+
+            TextView icon = label(icons[i], 20, purple);
+            icon.setGravity(Gravity.CENTER);
+            item.addView(icon);
+
+            TextView text = label(names[i], 10, Color.LTGRAY);
+            text.setGravity(Gravity.CENTER);
+            text.setPadding(0, 3, 0, 0);
+            item.addView(text);
+
+            nav.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
+            item.setOnClickListener(v -> navigate(name));
         }
 
         root.addView(nav);
@@ -377,28 +407,91 @@ public class MainActivity extends Activity {
     }
 
     void home() {
-        start("Discover your next adventure");
+        start("Your personal anime universe");
 
-        TextView hero=label(
-            "ANIME UNIVERSE\n\nYour next favorite anime awaits.\n\n✦ EXPLORE NOW",
-            22,Color.WHITE);
-        hero.setPadding(20,25,20,25);
-        hero.setBackground(shape(Color.rgb(76,34,112),22));
-        content.addView(hero);
+        TextView welcome = label("WELCOME BACK,", 12, Color.LTGRAY);
+        content.addView(welcome);
 
-        search=new EditText(this);
+        TextView title = label("Explore Anime ✦", 27, Color.WHITE);
+        title.setPadding(0, 5, 0, 16);
+        content.addView(title);
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(1);
+        hero.setPadding(20, 24, 20, 24);
+        hero.setBackground(shape(Color.rgb(83, 38, 125), 22));
+
+        hero.addView(label("SAILNIME ORIGINAL", 11, Color.rgb(220,190,255)));
+
+        TextView heroTitle = label("Your Next\\nAnime Adventure", 27, Color.WHITE);
+        heroTitle.setPadding(0, 12, 0, 8);
+        hero.addView(heroTitle);
+
+        hero.addView(label(
+            "Discover stories, characters and worlds waiting for you.",
+            13, Color.LTGRAY
+        ));
+
+        TextView explore = label("✦  EXPLORE NOW  ›", 13, Color.WHITE);
+        explore.setPadding(0, 22, 0, 0);
+        hero.addView(explore);
+        hero.setOnClickListener(v -> navigate("Explore"));
+
+        LinearLayout.LayoutParams hp =
+            new LinearLayout.LayoutParams(-1, -2);
+        hp.bottomMargin = 18;
+        content.addView(hero, hp);
+
+        search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint("Search anime...");
+        search.setHint("⌕  Search your favorite anime...");
         search.setHintTextColor(Color.LTGRAY);
         search.setTextColor(Color.WHITE);
-        search.setPadding(15,12,15,12);
-        search.setBackground(shape(panel,16));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-        p.topMargin=16;
-        content.addView(search,p);
+        search.setTextSize(14);
+        search.setPadding(17, 14, 17, 14);
+        search.setBackground(shape(panel, 18));
 
-        heading("🔥 Top Anime");
-        TextView loading=label("Memuat katalog anime...",14,Color.LTGRAY);
+        LinearLayout.LayoutParams sp =
+            new LinearLayout.LayoutParams(-1, -2);
+        sp.bottomMargin = 10;
+        content.addView(search, sp);
+
+        LinearLayout categories = new LinearLayout(this);
+        categories.setOrientation(0);
+        categories.setGravity(Gravity.CENTER);
+        categories.setPadding(0, 10, 0, 12);
+
+        String[] categoryNames = {"🔥 Popular", "⭐ Top Rated", "🎬 All Anime"};
+
+        for (String category : categoryNames) {
+            TextView chip = label(category, 11, Color.WHITE);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(10, 12, 10, 12);
+            chip.setBackground(shape(panel, 14));
+
+            LinearLayout.LayoutParams chipParams =
+                new LinearLayout.LayoutParams(0, -2, 1);
+            chipParams.setMargins(3, 0, 3, 0);
+            categories.addView(chip, chipParams);
+
+            chip.setOnClickListener(v -> {
+                search.setText("");
+                if (category.contains("Top Rated")) {
+                    showCategory("Top Rated");
+                } else if (category.contains("All Anime")) {
+                    showCategory("All Anime");
+                } else {
+                    showCategory("Popular");
+                }
+            });
+        }
+
+        content.addView(categories);
+        heading("🔥  Popular Anime");
+
+        TextView loading = label(
+            "Memuat katalog anime...", 13, Color.LTGRAY
+        );
         content.addView(loading);
 
         search.addTextChangedListener(new TextWatcher() {
@@ -409,7 +502,7 @@ public class MainActivity extends Activity {
             public void afterTextChanged(Editable e){}
         });
 
-        if(!catalog.isEmpty()) showCatalog();
+        if (!catalog.isEmpty()) showCatalog();
     }
 
     void loadAnime() {
@@ -527,82 +620,65 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    void clearAnimeResults() {
+        if (content == null) return;
+
+        while (content.getChildCount() > 6) {
+            content.removeViewAt(6);
+        }
+
+        if (content.getChildCount() > 5) {
+            content.removeViewAt(5);
+        }
+    }
+
+    void showCategory(String category) {
+        if (content == null) return;
+
+        clearAnimeResults();
+
+        String headingText = category.equals("Top Rated")
+            ? "⭐ Top Rated Anime"
+            : category.equals("All Anime")
+                ? "🎬 All Anime"
+                : "🔥 Popular Anime";
+
+        heading(headingText);
+
+        ArrayList<Anime> sorted = new ArrayList<>(catalog);
+
+        if (category.equals("Top Rated")) {
+            Collections.sort(sorted, (a, b) -> {
+                int scoreA = 0;
+                int scoreB = 0;
+                try { scoreA = Integer.parseInt(a.score); }
+                catch (Exception ignored) {}
+                try { scoreB = Integer.parseInt(b.score); }
+                catch (Exception ignored) {}
+                return Integer.compare(scoreB, scoreA);
+            });
+        }
+
+        for (Anime a : sorted) addCard(a);
+    }
+
     void showCatalog() {
         if (content == null) return;
 
-        if (content.getChildCount() > 3) {
-            content.removeViews(3, content.getChildCount() - 3);
-        }
-
-        for (int i = content.getChildCount() - 1; i >= 3; i--) {
-            content.removeViewAt(i);
-        }
-
-        for (int i = 0; i < content.getChildCount(); i++) {
-            if (content.getChildAt(i) instanceof TextView) {
-                TextView t = (TextView) content.getChildAt(i);
-                if (t.getText().toString().equals("Memuat katalog anime...")) {
-                    content.removeViewAt(i);
-                    break;
-                }
-            }
-        }
+        clearAnimeResults();
+        heading("🔥 Popular Anime");
 
         for (Anime a : catalog) addCard(a);
     }
 
-    void addCard(Anime a) {
-        LinearLayout card=new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(10,10,10,10);
-        card.setBackground(shape(panel,16));
-
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
-        cp.bottomMargin=10;
-        content.addView(card,cp);
-
-        ImageView poster=new ImageView(this);
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        poster.setBackground(shape(Color.rgb(60,40,80),12));
-        card.addView(poster,new LinearLayout.LayoutParams(88,118));
-        loadImage(a.image,poster);
-
-        LinearLayout info=new LinearLayout(this);
-        info.setOrientation(1);
-        info.setPadding(12,0,0,0);
-        card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-
-        info.addView(label(a.title,15,Color.WHITE));
-        info.addView(label("★ "+a.score+"  •  "+a.episodes+" eps",12,purple));
-        info.addView(label(a.genre,12,Color.LTGRAY));
-
-        TextView detail=label("LIHAT DETAIL  ›",11,purple);
-        detail.setPadding(0,12,0,0);
-        info.addView(detail);
-
-        card.setOnClickListener(v -> showDetail(a));
-    }
-
-    void loadImage(String address,ImageView target) {
-        if(address.isEmpty())return;
-        new Thread(() -> {
-            try {
-                URL url=new URL(address);
-                Bitmap bitmap=BitmapFactory.decodeStream(url.openStream());
-                handler.post(() -> target.setImageBitmap(bitmap));
-            } catch(Exception ignored){}
-        }).start();
-    }
-
     void showSearch(String q) {
-        if (content == null || content.getChildCount() < 3) return;
+        if (content == null) return;
 
-        if (content.getChildCount() > 3) {
-            content.removeViews(3, content.getChildCount() - 3);
-        }
+        clearAnimeResults();
 
-        TextView h = (TextView) content.getChildAt(2);
-        h.setText(q.trim().isEmpty() ? "🔥 Top Anime" : "Search Results");
+        heading(q.trim().isEmpty()
+            ? "🔥 Popular Anime"
+            : "Search Results");
 
         for (Anime a : catalog) {
             if (q.trim().isEmpty() ||
@@ -618,35 +694,83 @@ public class MainActivity extends Activity {
 
         start("Anime Details");
 
-        ImageView poster=new ImageView(this);
+        ImageView poster = new ImageView(this);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        content.addView(poster,new LinearLayout.LayoutParams(-1,230));
-        loadImage(a.image,poster);
+        poster.setBackground(shape(panel, 18));
+
+        LinearLayout.LayoutParams pp =
+            new LinearLayout.LayoutParams(-1, 250);
+        pp.bottomMargin = 16;
+        content.addView(poster, pp);
+        loadImage(a.image, poster);
 
         heading(a.title);
-        content.addView(label(
-            "★ "+a.score+"    •    "+a.episodes+" Episodes",
-            14,purple));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(1);
+        info.setPadding(16, 14, 16, 14);
+        info.setBackground(shape(panel, 16));
+
+        info.addView(label(
+            "★  " + a.score + "     •     " + a.episodes + " Episodes",
+            14, purple
+        ));
+
+        TextView genre = label(
+            "GENRE  •  " + (a.genre == null ? "Anime" : a.genre),
+            12, Color.LTGRAY
+        );
+        genre.setPadding(0, 9, 0, 0);
+        info.addView(genre);
+
+        content.addView(info);
+
         heading("Synopsis");
-        TextView synopsis=label(a.synopsis,14,Color.LTGRAY);
-        synopsis.setTypeface(null,0);
+
+        TextView synopsis = label(
+            a.synopsis == null || a.synopsis.isEmpty()
+                ? "Sinopsis belum tersedia."
+                : a.synopsis,
+            14, Color.LTGRAY
+        );
+        synopsis.setTypeface(null, 0);
+        synopsis.setLineSpacing(5, 1f);
         content.addView(synopsis);
 
-        Button bookmark=new Button(this);
+        Button bookmark = new Button(this);
         bookmark.setText(bookmarks.contains(a.title)
-            ?"Hapus Bookmark":"Tambah Bookmark");
-        content.addView(bookmark);
+            ? "♥  HAPUS BOOKMARK"
+            : "♡  TAMBAH BOOKMARK");
+        bookmark.setTextColor(Color.WHITE);
+        bookmark.setBackgroundTintList(
+            android.content.res.ColorStateList.valueOf(
+                Color.rgb(110, 55, 155)
+            )
+        );
+
+        LinearLayout.LayoutParams bp =
+            new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = 22;
+        content.addView(bookmark, bp);
+
         bookmark.setOnClickListener(v -> {
-            if(bookmarks.contains(a.title)) bookmarks.remove(a.title);
-            else bookmarks.add(a.title);
+            if (bookmarks.contains(a.title)) {
+                bookmarks.remove(a.title);
+            } else {
+                bookmarks.add(a.title);
+            }
             save();
             showDetail(a);
         });
 
         heading("Episodes");
-        content.addView(label(
-            "Daftar episode dan pemutar resmi akan diintegrasikan berikutnya.",
-            13,Color.LTGRAY));
+
+        TextView episodeInfo = label(
+            "Daftar episode dan pemutar resmi akan hadir pada pembaruan berikutnya.",
+            13, Color.LTGRAY
+        );
+        episodeInfo.setTypeface(null, 0);
+        content.addView(episodeInfo);
     }
 
     void showList(String title,HashSet<String> names) {
