@@ -376,8 +376,8 @@ public class MainActivity extends Activity {
         nav.setPadding(0, 5, 0, 2);
         nav.setBackgroundColor(bg);
 
-        String[] names = {"Home", "Explore", "Bookmark", "History", "Account"};
-        String[] icons = {"⌂", "⌕", "♡", "◷", "●"};
+        String[] names = {"Home", "Explore", "Jadwal", "Bookmark", "History", "Account"};
+        String[] icons = {"⌂", "⌕", "▦", "♡", "◷", "●"};
 
         for (int i = 0; i < names.length; i++) {
             final String name = names[i];
@@ -408,6 +408,109 @@ public class MainActivity extends Activity {
         TextView t=label(s,19,Color.WHITE);
         t.setPadding(0,20,0,12);
         content.addView(t);
+    }
+
+
+    void showWeeklySchedule() {
+        String[] days = {
+            "Minggu", "Senin", "Selasa", "Rabu",
+            "Kamis", "Jumat", "Sabtu"
+        };
+
+        Calendar now = Calendar.getInstance();
+        Calendar airing = Calendar.getInstance();
+
+        heading("📅 Jadwal Tayang Mingguan");
+
+        for (int day = 2; day <= 8; day++) {
+            int calendarDay = day == 8 ? Calendar.SUNDAY : day;
+
+            TextView dayTitle = label(
+                days[calendarDay - 1], 17, Color.WHITE
+            );
+            content.addView(dayTitle);
+
+            boolean found = false;
+
+            for (Anime a : catalog) {
+                if (a.airingAt <= 0) continue;
+
+                airing.setTimeInMillis(a.airingAt * 1000L);
+
+                int animeDay = airing.get(Calendar.DAY_OF_WEEK);
+                int targetDay = calendarDay;
+
+                if (animeDay != targetDay) continue;
+                if (a.nextEpisode <= 0) continue;
+
+                String time = new java.text.SimpleDateFormat(
+                    "HH:mm", java.util.Locale.getDefault()
+                ).format(airing.getTime());
+
+                content.addView(label(
+                    "• " + a.title + " — Episode " +
+                    a.nextEpisode + " | " + time,
+                    14, Color.LTGRAY
+                ));
+
+                found = true;
+            }
+
+            if (!found) {
+                content.addView(label(
+                    "Belum ada jadwal di katalog.",
+                    13, Color.GRAY
+                ));
+            }
+        }
+    }
+
+    void showScheduleDay(LinearLayout box, int selectedDay) {
+        while (box.getChildCount() > 1) {
+            box.removeViewAt(1);
+        }
+
+        int targetIndex = selectedDay;
+        String[] dayNames = {
+            "Senin", "Selasa", "Rabu", "Kamis",
+            "Jumat", "Sabtu", "Minggu"
+        };
+
+        TextView title = label(dayNames[targetIndex], 14, purple);
+        title.setPadding(2, 4, 2, 8);
+        box.addView(title);
+
+        boolean found = false;
+        Calendar airing = Calendar.getInstance();
+
+        for (Anime anime : catalog) {
+            if (anime.airingAt <= 0 || anime.nextEpisode <= 0) continue;
+
+            airing.setTimeInMillis(anime.airingAt * 1000L);
+            int animeIndex = (airing.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+
+            if (animeIndex != targetIndex) continue;
+
+            String time = new java.text.SimpleDateFormat(
+                "HH:mm", java.util.Locale.getDefault()
+            ).format(airing.getTime());
+
+            TextView item = label(
+                "• " + time + "  " + anime.title +
+                " — Episode " + anime.nextEpisode,
+                13, Color.WHITE
+            );
+            item.setPadding(2, 5, 2, 5);
+            box.addView(item);
+            found = true;
+        }
+
+        if (!found) {
+            box.addView(label(
+                "Belum ada jadwal anime untuk hari ini.",
+                12, Color.LTGRAY
+            ));
+        }
     }
 
     void home() {
@@ -496,6 +599,50 @@ public class MainActivity extends Activity {
             });
         }
         content.addView(categories);
+
+        heading("📅 JADWAL TAYANG MINGGU INI");
+
+        LinearLayout schedulePreview = new LinearLayout(this);
+        schedulePreview.setOrientation(1);
+        schedulePreview.setPadding(12, 10, 12, 10);
+        schedulePreview.setBackground(shape(panel, 16));
+        content.addView(schedulePreview);
+
+        String[] scheduleDays = {
+            "Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"
+        };
+
+        LinearLayout dayTabs = new LinearLayout(this);
+        dayTabs.setGravity(Gravity.CENTER);
+        schedulePreview.addView(dayTabs);
+
+        int todayIndex = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7;
+
+        for (int d = 0; d < 7; d++) {
+            final int selectedDay = d;
+            TextView day = label(scheduleDays[d], 11, Color.WHITE);
+            day.setGravity(Gravity.CENTER);
+            day.setPadding(5, 10, 5, 10);
+            day.setBackground(shape(
+                d == todayIndex ? purple : bg, 10
+            ));
+
+            LinearLayout.LayoutParams dp =
+                new LinearLayout.LayoutParams(0, -2, 1);
+            dp.setMargins(2, 0, 2, 8);
+            dayTabs.addView(day, dp);
+
+            day.setOnClickListener(v -> {
+                for (int i = 0; i < dayTabs.getChildCount(); i++) {
+                    dayTabs.getChildAt(i).setBackground(shape(
+                        i == selectedDay ? purple : bg, 10
+                    ));
+                }
+                showScheduleDay(schedulePreview, selectedDay);
+            });
+        }
+
+        showScheduleDay(schedulePreview, todayIndex);
 
         heading("🔥 POPULAR ANIME");
         addAnimeRail("Popular", "Popular");
@@ -599,7 +746,7 @@ public class MainActivity extends Activity {
             HttpURLConnection c = null;
             try {
                 String gql =
-                    "query { Page(page:" + page + ", perPage:50) { pageInfo { hasNextPage } media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres } } }";
+                    "query { Page(page:" + page + ", perPage:50) { pageInfo { hasNextPage } media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } coverImage { large } description(asHtml:false) averageScore episodes genres nextAiringEpisode { airingAt episode } } } }";
 
                 JSONObject payload = new JSONObject();
                 payload.put("query", gql);
@@ -689,9 +836,17 @@ public class MainActivity extends Activity {
                     String genre = genreBuilder.length() > 0
                         ? genreBuilder.toString() : "Anime";
 
-                    result.add(new Anime(
+                    Anime anime = new Anime(
                         name, image, score, episodes, genre, synopsis
-                    ));
+                    );
+
+                    JSONObject airing = a.optJSONObject("nextAiringEpisode");
+                    if (airing != null) {
+                        anime.airingAt = airing.optLong("airingAt", 0);
+                        anime.nextEpisode = airing.optInt("episode", 0);
+                    }
+
+                    result.add(anime);
                 }
 
                 handler.post(() -> {
@@ -999,6 +1154,9 @@ public class MainActivity extends Activity {
             showList("My Bookmark",bookmarks);
         } else if(name.equals("History")) {
             showList("Watch History",history);
+        } else if(name.equals("Jadwal")) {
+            start("Weekly Anime Schedule");
+            showWeeklySchedule();
         } else if(name.equals("Account")) {
             accountScreen();
         }
