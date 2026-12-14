@@ -1676,38 +1676,43 @@ content.addView(xpProgress, xpParams);
         content.addView(heroHint);
 
         LinearLayout featured = new LinearLayout(this);
-        featured.setGravity(Gravity.CENTER);
+        featured.setOrientation(LinearLayout.VERTICAL);
         featured.setPadding(0, 14, 0, 18);
         content.addView(featured);
 
         for (int i = 0; i < 3; i++) {
             final int index = i;
-            LinearLayout.LayoutParams fp =
-                new LinearLayout.LayoutParams(0, 190, 1);
-            fp.setMargins(4, 0, 4, 0);
+            if (catalog.size() <= index) break;
+
+            Anime anime = catalog.get(index);
 
             FrameLayout frame = new FrameLayout(this);
             frame.setBackground(shape(panel, 14));
             frame.setClipToOutline(true);
+
+            LinearLayout.LayoutParams fp =
+                new LinearLayout.LayoutParams(-1, 280);
+            fp.setMargins(0, 0, 0, 14);
             featured.addView(frame, fp);
 
             ImageView poster = new ImageView(this);
             poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackgroundColor(Color.rgb(35, 25, 45));
             frame.addView(poster, new FrameLayout.LayoutParams(-1, -1));
+            loadImage(anime.image, poster);
 
             TextView number = label(
-                String.valueOf(i + 1), 22, Color.WHITE
+                "TOP " + (i + 1) + "  •  " + anime.title,
+                15, Color.WHITE
             );
-            number.setGravity(Gravity.BOTTOM | Gravity.LEFT);
-            number.setPadding(8, 8, 8, 8);
+            number.setGravity(Gravity.CENTER_VERTICAL);
+            number.setPadding(14, 12, 14, 12);
             number.setBackgroundColor(Color.rgb(35, 20, 50));
             FrameLayout.LayoutParams np =
                 new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             frame.addView(number, np);
 
-            frame.setOnClickListener(v -> {
-                if (catalog.size() > index) showDetail(catalog.get(index));
-            });
+            frame.setOnClickListener(v -> showDetail(anime));
         }
 
         heading("▶ CONTINUE WATCHING");
@@ -2193,14 +2198,39 @@ content.addView(xpProgress, xpParams);
         card.setOnClickListener(v -> showDetail(a));
     }
 
-    void loadImage(String address,ImageView target) {
-        if(address.isEmpty())return;
+    void loadImage(String address, ImageView target) {
+        if (address == null || address.trim().isEmpty()) return;
+
         new Thread(() -> {
+            java.net.HttpURLConnection connection = null;
             try {
-                URL url=new URL(address);
-                Bitmap bitmap=BitmapFactory.decodeStream(url.openStream());
-                handler.post(() -> target.setImageBitmap(bitmap));
-            } catch(Exception ignored){}
+                URL url = new URL(address);
+                connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("User-Agent", "SAILNIME/1.0");
+                connection.connect();
+
+                if (connection.getResponseCode() != 200) return;
+
+                Bitmap bitmap;
+                try (java.io.InputStream stream = connection.getInputStream()) {
+                    bitmap = BitmapFactory.decodeStream(stream);
+                }
+
+                if (bitmap != null) {
+                    handler.post(() -> {
+                        if (!isFinishing() && target.isAttachedToWindow()) {
+                            target.setImageBitmap(bitmap);
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                android.util.Log.e("SAILNIME_IMAGE",
+                    "Gagal memuat gambar: " + address, e);
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
         }).start();
     }
 
