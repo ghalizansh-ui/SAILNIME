@@ -168,7 +168,14 @@ static final int PICK_PROFILE_AVATAR = 701;
         page.setOrientation(1);
         page.setGravity(Gravity.CENTER);
         page.setPadding(26, 30, 26, 30);
-        page.setBackgroundColor(bg);
+        page.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{
+                Color.rgb(35, 22, 75),
+                Color.rgb(75, 55, 140),
+                Color.rgb(35, 65, 125)
+            }
+        ));
 
         TextView logo = label("SAILNIME ✦", 30, purple);
         logo.setGravity(Gravity.CENTER);
@@ -189,7 +196,7 @@ static final int PICK_PROFILE_AVATAR = 701;
         email.setTextColor(Color.WHITE);
         email.setInputType(33);
         email.setPadding(15, 12, 15, 12);
-        email.setBackground(shape(panel, 14));
+        email.setBackground(shape(Color.argb(75, 255, 255, 255), 24));
         page.addView(email, new LinearLayout.LayoutParams(-1, -2));
 
         EditText password = new EditText(this);
@@ -199,20 +206,20 @@ static final int PICK_PROFILE_AVATAR = 701;
         password.setTextColor(Color.WHITE);
         password.setInputType(129);
         password.setPadding(15, 12, 15, 12);
-        password.setBackground(shape(panel, 14));
+        password.setBackground(shape(Color.argb(75, 255, 255, 255), 24));
         LinearLayout.LayoutParams pp =
             new LinearLayout.LayoutParams(-1, -2);
         pp.topMargin = 14;
         page.addView(password, pp);
 
-        Button submit = new Button(this);
+        Button submit = styledButton();
         submit.setText(register ? "BUAT AKUN" : "LOGIN");
         LinearLayout.LayoutParams sp =
             new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = 22;
         page.addView(submit, sp);
 
-        Button google = new Button(this);
+        Button google = styledButton();
         google.setText("LANJUTKAN DENGAN GOOGLE");
         LinearLayout.LayoutParams gp =
             new LinearLayout.LayoutParams(-1, -2);
@@ -472,9 +479,9 @@ protected void onActivityResult(
         banner.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             new int[]{
-                Color.rgb(30, 43, 72),
-                Color.rgb(15, 23, 40),
-                Color.rgb(12, 10, 20)
+                Color.rgb(130, 85, 205),
+                Color.rgb(75, 85, 175),
+                Color.rgb(40, 65, 125)
             }
         ));
 
@@ -513,6 +520,17 @@ protected void onActivityResult(
         avatarFrame.addView(avatarPhoto,
             new FrameLayout.LayoutParams(-1, -1));
 
+        TextView cameraIcon = label("📷", 15, Color.WHITE);
+        cameraIcon.setGravity(Gravity.CENTER);
+        cameraIcon.setBackground(shape(
+            Color.rgb(135, 90, 220), 40
+        ));
+        FrameLayout.LayoutParams cameraParams =
+            new FrameLayout.LayoutParams(38, 38);
+        cameraParams.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+        avatarFrame.addView(cameraIcon, cameraParams);
+        cameraIcon.setOnClickListener(v -> pickProfileAvatar());
+
         FrameLayout.LayoutParams avatarParams =
             new FrameLayout.LayoutParams(112, 112);
         avatarParams.gravity =
@@ -526,11 +544,7 @@ protected void onActivityResult(
         bannerParams.setMargins(-18, -16, -18, 0);
         content.addView(banner, bannerParams);
 
-Button changeAvatar = new Button(this);
-changeAvatar.setText("📷 GANTI FOTO PROFIL");
-content.addView(changeAvatar);
 
-changeAvatar.setOnClickListener(v -> pickProfileAvatar());
         // USERNAME AND ID
         TextView name = label(username, 23, Color.WHITE);
         name.setGravity(Gravity.CENTER);
@@ -644,12 +658,12 @@ content.addView(xpProgress, xpParams);
         actions.setGravity(Gravity.CENTER);
         actions.setPadding(0, 4, 0, 18);
 
-        Button guildButton = new Button(this);
+        Button guildButton = styledButton();
         guildButton.setText("♛ Guild");
         actions.addView(guildButton,
             new LinearLayout.LayoutParams(0, -2, 1));
 
-        Button affinityButton = new Button(this);
+        Button affinityButton = styledButton();
         affinityButton.setText("☆ Afinitas");
         actions.addView(affinityButton,
             new LinearLayout.LayoutParams(0, -2, 1));
@@ -660,7 +674,7 @@ content.addView(xpProgress, xpParams);
 
         affinityButton.setOnClickListener(v -> affinityScreen());
 
-        Button creatorButton = new Button(this);
+        Button creatorButton = styledButton();
         creatorButton.setText("✦ CREATOR STUDIO");
         content.addView(creatorButton);
         creatorButton.setOnClickListener(v -> creatorDashboard());
@@ -720,7 +734,7 @@ content.addView(xpProgress, xpParams);
 
         for (int i = 0; i < tabNames.length; i++) {
             final int selected = i;
-            Button tab = new Button(this);
+            Button tab = styledButton();
             tab.setText(tabNames[i]);
             tabs.addView(tab,
                 new LinearLayout.LayoutParams(0, -2, 1));
@@ -736,12 +750,12 @@ content.addView(xpProgress, xpParams);
         content.addView(tabContent);
         showComments.run();
 
-        Button edit = new Button(this);
+        Button edit = styledButton();
         edit.setText("EDIT PROFILE");
         content.addView(edit);
         edit.setOnClickListener(v -> editProfileDialog());
 
-        Button logout = new Button(this);
+        Button logout = styledButton();
         logout.setText("LOGOUT");
         content.addView(logout);
         logout.setOnClickListener(v -> {
@@ -773,7 +787,7 @@ content.addView(xpProgress, xpParams);
         );
         content.addView(info);
 
-        Button addAnime = new Button(this);
+        Button addAnime = styledButton();
         addAnime.setText("＋ TAMBAH ANIME");
         content.addView(addAnime);
 
@@ -824,7 +838,7 @@ content.addView(xpProgress, xpParams);
                         card.addView(animeTitle);
                         card.addView(animeStatus);
 
-                        Button uploadButton = new Button(this);
+                        Button uploadButton = styledButton();
                         uploadButton.setText("＋ UPLOAD EPISODE");
                         card.addView(uploadButton);
                         uploadButton.setOnClickListener(v ->
@@ -1231,11 +1245,11 @@ content.addView(xpProgress, xpParams);
             });
         }
 
-        Button save = new Button(this);
+        Button save = styledButton();
         save.setText("SIMPAN GENRE FAVORIT");
         content.addView(save);
 
-        Button back = new Button(this);
+        Button back = styledButton();
         back.setText("KEMBALI KE PROFIL");
         content.addView(back);
 
@@ -1314,7 +1328,7 @@ content.addView(xpProgress, xpParams);
         );
         content.addView(description);
 
-        Button explore = new Button(this);
+        Button explore = styledButton();
         explore.setText("EXPLORE GUILD");
         content.addView(explore);
         explore.setOnClickListener(v -> exploreGuildScreen());
@@ -1360,7 +1374,7 @@ content.addView(xpProgress, xpParams);
                             content.addView(members);
 
                             if (uid.equals(guild.getString("ownerUid"))) {
-                                Button requests = new Button(this);
+                                Button requests = styledButton();
                                 requests.setText("KELOLA PERMINTAAN");
                                 content.addView(requests);
                                 requests.setOnClickListener(v ->
@@ -1382,7 +1396,7 @@ content.addView(xpProgress, xpParams);
                 content.addView(status);
 
                 if (!created) {
-                    Button create = new Button(this);
+                    Button create = styledButton();
                     create.setText("BUAT GUILD GRATIS");
                     content.addView(create);
                     create.setOnClickListener(v -> createGuildDialog());
@@ -1453,7 +1467,7 @@ content.addView(xpProgress, xpParams);
                         details.setPadding(0, 7, 0, 8);
                         card.addView(details);
 
-                        Button join = new Button(this);
+                        Button join = styledButton();
                         join.setText("LIHAT / GABUNG");
                         card.addView(join);
                         join.setOnClickListener(v ->
@@ -1618,11 +1632,11 @@ content.addView(xpProgress, xpParams);
                         14, Color.WHITE
                     ));
 
-                    Button accept = new Button(this);
+                    Button accept = styledButton();
                     accept.setText("TERIMA");
                     card.addView(accept);
 
-                    Button reject = new Button(this);
+                    Button reject = styledButton();
                     reject.setText("TOLAK");
                     card.addView(reject);
 
@@ -1913,6 +1927,28 @@ content.addView(xpProgress, xpParams);
             .show();
     }
 
+    Button styledButton() {
+        Button b = new Button(this);
+        GradientDrawable d = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{
+                Color.rgb(164, 111, 245),
+                Color.rgb(100, 116, 245),
+                Color.rgb(92, 155, 235)
+            }
+        );
+        d.setCornerRadius(50);
+        b.setBackground(d);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(13);
+        b.setAllCaps(false);
+        b.setTypeface(null, 1);
+        b.setPadding(18, 11, 18, 11);
+        b.setElevation(5);
+        b.setStateListAnimator(null);
+        return b;
+    }
+
     GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
@@ -2005,7 +2041,7 @@ content.addView(xpProgress, xpParams);
         header.setOrientation(1);
         header.setPadding(2, 4, 2, 14);
 
-        TextView logo = label("SAILNIME ✦", 25, purple);
+        TextView logo = label("✦ S A I L N I M E", 23, Color.WHITE);
         header.addView(logo);
 
         TextView sub = label(subtitle, 12, Color.LTGRAY);
@@ -2029,8 +2065,9 @@ content.addView(xpProgress, xpParams);
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setPadding(0, 5, 0, 2);
-        nav.setBackgroundColor(bg);
+        nav.setPadding(5, 7, 5, 7);
+        nav.setBackground(shape(Color.argb(115, 25, 20, 65), 35));
+        nav.setElevation(12);
 
         String[] names = {"Home", "Explore", "Jadwal", "Bookmark", "History", "Account"};
         String[] icons = {"⌂", "⌕", "▦", "♡", "◷", "●"};
@@ -2042,6 +2079,7 @@ content.addView(xpProgress, xpParams);
             item.setOrientation(1);
             item.setGravity(Gravity.CENTER);
             item.setPadding(2, 7, 2, 7);
+            item.setBackground(shape(Color.argb(35, 220, 195, 255), 28));
 
             TextView icon = label(icons[i], 20, purple);
             icon.setGravity(Gravity.CENTER);
@@ -2251,10 +2289,13 @@ content.addView(xpProgress, xpParams);
         );
         content.addView(heroHint);
 
+        HorizontalScrollView featuredScroll = new HorizontalScrollView(this);
+        featuredScroll.setHorizontalScrollBarEnabled(false);
+        featuredScroll.setPadding(0, 14, 0, 18);
         LinearLayout featured = new LinearLayout(this);
-        featured.setOrientation(LinearLayout.VERTICAL);
-        featured.setPadding(0, 14, 0, 18);
-        content.addView(featured);
+        featured.setOrientation(LinearLayout.HORIZONTAL);
+        featuredScroll.addView(featured);
+        content.addView(featuredScroll);
 
         for (int i = 0; i < 3; i++) {
             final int index = i;
@@ -2263,12 +2304,13 @@ content.addView(xpProgress, xpParams);
             Anime anime = catalog.get(index);
 
             FrameLayout frame = new FrameLayout(this);
-            frame.setBackground(shape(panel, 14));
+            frame.setBackground(shape(panel, 20));
             frame.setClipToOutline(true);
+            frame.setElevation(8);
 
             LinearLayout.LayoutParams fp =
-                new LinearLayout.LayoutParams(-1, 280);
-            fp.setMargins(0, 0, 0, 14);
+                new LinearLayout.LayoutParams(172, 245);
+            fp.setMargins(0, 0, 12, 0);
             featured.addView(frame, fp);
 
             ImageView poster = new ImageView(this);
@@ -2283,9 +2325,16 @@ content.addView(xpProgress, xpParams);
             );
             number.setGravity(Gravity.CENTER_VERTICAL);
             number.setPadding(14, 12, 14, 12);
-            number.setBackgroundColor(Color.rgb(35, 20, 50));
+            number.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{
+                    Color.TRANSPARENT,
+                    Color.argb(235, 25, 15, 48)
+                }
+            ));
+            number.setTextSize(12);
             FrameLayout.LayoutParams np =
-                new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+                new FrameLayout.LayoutParams(-1, 65, Gravity.BOTTOM);
             frame.addView(number, np);
 
             frame.setOnClickListener(v -> showDetail(anime));
@@ -2453,17 +2502,38 @@ content.addView(xpProgress, xpParams);
 
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(1);
-            item.setPadding(0, 0, 10, 0);
+            item.setPadding(0, 0, 12, 0);
+
+            FrameLayout posterFrame = new FrameLayout(this);
+            posterFrame.setBackground(shape(panel, 17));
+            posterFrame.setClipToOutline(true);
+            posterFrame.setElevation(5);
 
             ImageView poster = new ImageView(this);
             poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            poster.setBackground(shape(panel, 12));
-            item.addView(poster, new LinearLayout.LayoutParams(112, 150));
+            posterFrame.addView(poster,
+                new FrameLayout.LayoutParams(-1, -1));
             loadImage(a.image, poster);
+
+            TextView score = label(
+                "★ " + a.score, 11, Color.WHITE
+            );
+            score.setPadding(9, 6, 9, 6);
+            score.setBackground(shape(
+                Color.argb(190, 95, 65, 160), 30
+            ));
+            FrameLayout.LayoutParams scoreParams =
+                new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.TOP | Gravity.LEFT);
+            scoreParams.setMargins(8, 8, 0, 0);
+            posterFrame.addView(score, scoreParams);
+
+            item.addView(posterFrame,
+                new LinearLayout.LayoutParams(132, 190));
 
             TextView name = label(a.title, 12, Color.WHITE);
             name.setMaxLines(2);
-            name.setPadding(0, 6, 0, 0);
+            name.setPadding(2, 8, 2, 0);
             item.addView(name);
 
             item.setOnClickListener(v -> showDetail(a));
@@ -3122,7 +3192,7 @@ content.addView(xpProgress, xpParams);
         episodeInput.setText(savedEpisode == null ? "" : String.valueOf(savedEpisode));
         content.addView(episodeInput);
 
-        Button saveEpisode = new Button(this);
+        Button saveEpisode = styledButton();
         saveEpisode.setText("SIMPAN EPISODE TERAKHIR");
         content.addView(saveEpisode);
         saveEpisode.setOnClickListener(v -> {
@@ -3140,7 +3210,7 @@ content.addView(xpProgress, xpParams);
 
         heading("▶ ANIME PLAYER");
 
-        Button playEpisode = new Button(this);
+        Button playEpisode = styledButton();
         playEpisode.setText("▶  PUTAR EPISODE");
         playEpisode.setTextColor(Color.WHITE);
         playEpisode.setBackgroundTintList(
@@ -3202,7 +3272,7 @@ content.addView(xpProgress, xpParams);
         for (int i = 1; i <= totalEpisodes; i++) {
             final int episodeNumber = i;
 
-            Button episodeButton = new Button(this);
+            Button episodeButton = styledButton();
             episodeButton.setText(
                 "EPISODE " + episodeNumber + "   ▶"
             );
@@ -3231,7 +3301,7 @@ content.addView(xpProgress, xpParams);
             });
         }
 
-        Button bookmark = new Button(this);
+        Button bookmark = styledButton();
         bookmark.setText(bookmarks.contains(a.title)
             ? "♥  HAPUS BOOKMARK"
             : "♡  TAMBAH BOOKMARK");
@@ -3257,7 +3327,7 @@ content.addView(xpProgress, xpParams);
             showDetail(a);
         });
 
-        Button follow = new Button(this);
+        Button follow = styledButton();
         follow.setText(following.contains(a.title)
             ? "🔔  FOLLOWING"
             : "🔔  FOLLOW ANIME");
@@ -3285,7 +3355,7 @@ content.addView(xpProgress, xpParams);
             showDetail(a);
         });
 
-        Button followingList = new Button(this);
+        Button followingList = styledButton();
         followingList.setText("📋  MY FOLLOWING");
         followingList.setTextColor(Color.WHITE);
         followingList.setBackgroundTintList(
@@ -3358,12 +3428,12 @@ content.addView(xpProgress, xpParams);
                 "Episode terakhir: " + episode,
                 12, Color.LTGRAY));
 
-            Button open = new Button(this);
+            Button open = styledButton();
             open.setText("BUKA ANIME • EP " + episode);
             card.addView(open);
             open.setOnClickListener(v -> showDetail(anime));
 
-            Button remove = new Button(this);
+            Button remove = styledButton();
             remove.setText("HAPUS DARI DAFTAR");
             card.addView(remove);
             remove.setOnClickListener(v -> {
