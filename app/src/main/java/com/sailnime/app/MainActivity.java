@@ -576,11 +576,7 @@ content.addView(xpProgress, xpParams);
 
         guildButton.setOnClickListener(v -> guildHomeScreen());
 
-        affinityButton.setOnClickListener(v ->
-            Toast.makeText(this,
-                "Fitur Afinitas segera hadir",
-                Toast.LENGTH_SHORT).show()
-        );
+        affinityButton.setOnClickListener(v -> affinityScreen());
 
         // PROFILE TABS
         LinearLayout tabs = new LinearLayout(this);
@@ -667,6 +663,121 @@ content.addView(xpProgress, xpParams);
         });
     }
 
+
+
+    void affinityScreen() {
+        start("Anime Affinity");
+        heading("YOUR ANIME TASTE");
+
+        TextView description = label(
+            "Pilih genre anime favoritmu untuk membangun profil afinitas.",
+            14, Color.LTGRAY
+        );
+        content.addView(description);
+
+        String[] genres = {
+            "Action", "Adventure", "Fantasy", "Romance",
+            "Comedy", "Drama", "Mystery", "Sci-Fi",
+            "Horror", "Slice of Life", "Sports", "Thriller"
+        };
+
+        HashSet<String> selected = new HashSet<>();
+        ArrayList<CheckBox> boxes = new ArrayList<>();
+
+        TextView count = label(
+            "Genre dipilih: 0", 14, purple
+        );
+        count.setPadding(0, 16, 0, 12);
+        content.addView(count);
+
+        for (String genre : genres) {
+            CheckBox box = new CheckBox(this);
+            box.setText(genre);
+            box.setTextColor(Color.WHITE);
+            box.setButtonTintList(
+                android.content.res.ColorStateList.valueOf(purple)
+            );
+            box.setPadding(8, 5, 8, 5);
+
+            boxes.add(box);
+            content.addView(box);
+
+            box.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) selected.add(genre);
+                else selected.remove(genre);
+
+                count.setText("Genre dipilih: " + selected.size());
+            });
+        }
+
+        Button save = new Button(this);
+        save.setText("SIMPAN GENRE FAVORIT");
+        content.addView(save);
+
+        Button back = new Button(this);
+        back.setText("KEMBALI KE PROFIL");
+        content.addView(back);
+
+        back.setOnClickListener(v -> accountScreen());
+
+        String uid = auth.getCurrentUser() == null
+            ? null : auth.getCurrentUser().getUid();
+
+        if (uid == null) return;
+
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener(document -> {
+                Object value = document.get("affinityGenres");
+
+                if (value instanceof List) {
+                    for (Object item : (List<?>) value) {
+                        if (item instanceof String) {
+                            selected.add((String) item);
+                        }
+                    }
+
+                    for (CheckBox box : boxes) {
+                        box.setChecked(selected.contains(
+                            box.getText().toString()
+                        ));
+                    }
+
+                    count.setText(
+                        "Genre dipilih: " + selected.size()
+                    );
+                }
+            });
+
+        save.setOnClickListener(v -> {
+            if (selected.isEmpty()) {
+                Toast.makeText(this,
+                    "Pilih minimal satu genre.",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            save.setEnabled(false);
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("affinityGenres",
+                new ArrayList<>(selected));
+
+            db.collection("users").document(uid)
+                .update(data)
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this,
+                        "Genre favorit berhasil disimpan!",
+                        Toast.LENGTH_SHORT).show();
+                    save.setEnabled(true);
+                })
+                .addOnFailureListener(error -> {
+                    Toast.makeText(this,
+                        "Gagal menyimpan: " + error.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                    save.setEnabled(true);
+                });
+        });
+    }
 
     void guildHomeScreen() {
         start("SAILNIME Guild");
