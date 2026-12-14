@@ -2495,7 +2495,7 @@ content.addView(xpProgress, xpParams);
         if (totalEpisodes <= 0) totalEpisodes = 1;
         totalEpisodes = Math.min(totalEpisodes, 300);
 
-        TextView episodeInfo = label(
+        TextView episodeListHint = label(
             "Pilih episode yang ingin kamu tonton.",
             12, Color.LTGRAY
         );
