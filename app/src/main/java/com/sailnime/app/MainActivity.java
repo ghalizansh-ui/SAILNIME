@@ -95,11 +95,61 @@ static final int PICK_PROFILE_AVATAR = 701;
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        if (auth.getCurrentUser() == null) {
-            authScreen(false);
-        } else {
-            openApp();
-        }
+        showAnimeOpening();
+    }
+
+    void showAnimeOpening() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(1);
+        page.setGravity(Gravity.CENTER);
+        page.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(5,3,14), Color.rgb(45,15,75),
+                      Color.rgb(9,5,22)}
+        ));
+
+        TextView symbol = label("✦", 58, purple);
+        symbol.setGravity(Gravity.CENTER);
+        page.addView(symbol);
+
+        TextView logo = label("SAILNIME", 36, Color.WHITE);
+        logo.setGravity(Gravity.CENTER);
+        page.addView(logo);
+
+        TextView subtitle = label(
+            "YOUR ANIME JOURNEY STARTS HERE", 11,
+            Color.rgb(205,170,245)
+        );
+        subtitle.setGravity(Gravity.CENTER);
+        page.addView(subtitle);
+
+        TextView loading = label(
+            "✧  ENTERING SAILNIME  ✧", 11, Color.LTGRAY
+        );
+        loading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = 65;
+        page.addView(loading, lp);
+
+        setContentView(page);
+
+        android.view.animation.Animation intro =
+            android.view.animation.AnimationUtils.loadAnimation(
+                this, R.anim.sailnime_fade_in
+            );
+        symbol.startAnimation(intro);
+        logo.startAnimation(intro);
+        subtitle.startAnimation(intro);
+
+        handler.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (auth.getCurrentUser() == null) {
+                authScreen(false);
+            } else {
+                openApp();
+            }
+        }, 4000);
     }
 
     void openApp() {
