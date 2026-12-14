@@ -2483,6 +2483,56 @@ content.addView(xpProgress, xpParams);
             }
         });
 
+        heading("📺 DAFTAR EPISODE");
+
+        int totalEpisodes = 0;
+        try {
+            totalEpisodes = Integer.parseInt(
+                a.episodes.replaceAll("[^0-9]", "")
+            );
+        } catch (Exception ignored) {}
+
+        if (totalEpisodes <= 0) totalEpisodes = 1;
+        totalEpisodes = Math.min(totalEpisodes, 300);
+
+        TextView episodeInfo = label(
+            "Pilih episode yang ingin kamu tonton.",
+            12, Color.LTGRAY
+        );
+        content.addView(episodeInfo);
+
+        for (int i = 1; i <= totalEpisodes; i++) {
+            final int episodeNumber = i;
+
+            Button episodeButton = new Button(this);
+            episodeButton.setText(
+                "EPISODE " + episodeNumber + "   ▶"
+            );
+            episodeButton.setTextColor(Color.WHITE);
+            episodeButton.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                    Color.rgb(48, 34, 68)
+                )
+            );
+
+            LinearLayout.LayoutParams episodeParams =
+                new LinearLayout.LayoutParams(-1, -2);
+            episodeParams.topMargin = 5;
+            content.addView(episodeButton, episodeParams);
+
+            episodeButton.setOnClickListener(v -> {
+                episodeInput.setText(
+                    String.valueOf(episodeNumber)
+                );
+                Toast.makeText(
+                    MainActivity.this,
+                    "Episode " + episodeNumber +
+                    " dipilih. Sumber video belum terhubung.",
+                    Toast.LENGTH_SHORT
+                ).show();
+            });
+        }
+
         Button bookmark = new Button(this);
         bookmark.setText(bookmarks.contains(a.title)
             ? "♥  HAPUS BOOKMARK"
