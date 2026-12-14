@@ -54,7 +54,7 @@ static final int PICK_PROFILE_AVATAR = 701;
     String creatorUploadTitle;
     int creatorUploadNumber;
     android.net.Uri creatorVideoUri;
-    static final String CREATOR_API = "http://127.0.0.1:3000";
+    static final String CREATOR_API = "https://sailnime3-w1g5s1e4.back4.app";
 
     class Anime {
         String title, image, synopsis;
