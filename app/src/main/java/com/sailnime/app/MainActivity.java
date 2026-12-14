@@ -13,6 +13,7 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
     EditText search;
     Handler handler = new Handler();
     FirebaseAuth auth;
+    FirebaseFirestore db;
     ArrayList<Anime> catalog = new ArrayList<>();
     int currentPage = 1;
     boolean isLoadingMore = false;
@@ -76,6 +78,7 @@ public class MainActivity extends Activity {
             .getStringSet("following", new HashSet<>()));
 
         auth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
 
         if (auth.getCurrentUser() == null) {
             authScreen(false);
@@ -316,136 +319,237 @@ public class MainActivity extends Activity {
         }
     }
 
+
     void accountScreen() {
         start("My Profile");
+
         android.content.SharedPreferences prefs = getPreferences(0);
 
         String email = auth.getCurrentUser() != null &&
             auth.getCurrentUser().getEmail() != null
-            ? auth.getCurrentUser().getEmail() : "Pengguna SAILNIME";
+            ? auth.getCurrentUser().getEmail() : "sailnime-user";
 
         String username = prefs.getString(
-            "profile_username",
-            auth.getCurrentUser() != null &&
-            auth.getCurrentUser().getDisplayName() != null
-                ? auth.getCurrentUser().getDisplayName()
-                : email.split("@")[0]
+            "profile_username", email.split("@")[0]
         );
 
         String guild = prefs.getString(
-            "profile_guild", "Belum bergabung"
+            "profile_guild", "Belum punya Guild"
         );
 
         int xp = prefs.getInt("profile_xp", 0);
         int level = (xp / 100) + 1;
-        int progress = xp % 100;
 
-        heading("PROFILE");
+        // PROFILE BANNER
+        FrameLayout banner = new FrameLayout(this);
+        banner.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{
+                Color.rgb(30, 43, 72),
+                Color.rgb(15, 23, 40),
+                Color.rgb(12, 10, 20)
+            }
+        ));
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(1);
-        card.setGravity(Gravity.CENTER);
-        card.setPadding(18, 24, 18, 22);
-        card.setBackground(shape(panel, 20));
+        TextView bannerTitle = label(
+            "SAILNIME ✦", 20, Color.WHITE
+        );
+        bannerTitle.setPadding(18, 20, 0, 0);
+        banner.addView(bannerTitle);
 
         TextView avatar = label(
             username.substring(0, 1).toUpperCase(Locale.ROOT),
-            32, Color.WHITE
+            38, Color.WHITE
         );
         avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(shape(
-            Color.rgb(105, 55, 155), 100
+            Color.rgb(75, 65, 95), 100
         ));
-        LinearLayout.LayoutParams ap =
-            new LinearLayout.LayoutParams(76, 76);
-        card.addView(avatar, ap);
 
-        TextView name = label(username, 22, Color.WHITE);
+        FrameLayout.LayoutParams avatarParams =
+            new FrameLayout.LayoutParams(112, 112);
+        avatarParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        avatarParams.bottomMargin = 0;
+        banner.addView(avatar, avatarParams);
+
+        LinearLayout.LayoutParams bannerParams =
+            new LinearLayout.LayoutParams(-1, 175);
+        bannerParams.setMargins(-18, -16, -18, 0);
+        content.addView(banner, bannerParams);
+
+        // USERNAME AND ID
+        TextView name = label(username, 23, Color.WHITE);
         name.setGravity(Gravity.CENTER);
-        name.setPadding(0, 14, 0, 4);
-        card.addView(name);
+        name.setPadding(0, 14, 0, 3);
+        content.addView(name);
 
-        TextView mail = label(email, 12, Color.LTGRAY);
-        mail.setGravity(Gravity.CENTER);
-        card.addView(mail);
-
-        TextView guildText = label(
-            "✦ " + guild, 13, purple
-        );
-        guildText.setGravity(Gravity.CENTER);
-        guildText.setPadding(0, 12, 0, 12);
-        card.addView(guildText);
-
-        content.addView(card);
-
-        heading("LEVEL & EXPERIENCE");
-
-        LinearLayout xpCard = new LinearLayout(this);
-        xpCard.setOrientation(1);
-        xpCard.setPadding(16, 16, 16, 16);
-        xpCard.setBackground(shape(panel, 16));
-
-        TextView levelText = label(
-            "LEVEL " + level, 20, Color.WHITE
-        );
-        xpCard.addView(levelText);
-
-        TextView xpText = label(
-            xp + " XP  •  " + progress + "/100 menuju level berikutnya",
+        TextView userId = label(
+            "#" + Integer.toHexString(email.hashCode()).toUpperCase(Locale.ROOT),
             12, Color.LTGRAY
         );
-        xpText.setPadding(0, 8, 0, 10);
-        xpCard.addView(xpText);
+        userId.setGravity(Gravity.CENTER);
+        content.addView(userId);
 
-        ProgressBar xpBar = new ProgressBar(
-            this, null, android.R.attr.progressBarStyleHorizontal
+        // GUILD AND LEVEL BADGES
+        LinearLayout badges = new LinearLayout(this);
+        badges.setGravity(Gravity.CENTER);
+        badges.setPadding(0, 14, 0, 14);
+
+        TextView guildBadge = label(
+            "♛ " + guild, 13, Color.rgb(255, 210, 120)
         );
-        xpBar.setMax(100);
-        xpBar.setProgress(progress);
-        xpCard.addView(xpBar,
-            new LinearLayout.LayoutParams(-1, 12));
+        guildBadge.setGravity(Gravity.CENTER);
+        guildBadge.setPadding(14, 10, 14, 10);
+        guildBadge.setBackground(shape(panel, 30));
+        badges.addView(guildBadge);
 
-        content.addView(xpCard);
-
-        heading("ANIME FAVORIT");
-
-        TextView favoriteCount = label(
-            "Total bookmark: " + bookmarks.size(),
-            13, Color.LTGRAY
+        TextView levelBadge = label(
+            "  ⚡ Lvl. " + level + "  ", 14,
+            Color.rgb(255, 220, 120)
         );
-        content.addView(favoriteCount);
+        levelBadge.setGravity(Gravity.CENTER);
+        levelBadge.setPadding(10, 10, 10, 10);
+        levelBadge.setBackground(shape(
+            Color.rgb(75, 60, 35), 30
+        ));
 
-        if (bookmarks.isEmpty()) {
-            TextView empty = label(
-                "Belum ada anime favorit. Tambahkan anime ke Bookmark!",
-                13, Color.LTGRAY
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(8, 0, 0, 0);
+        badges.addView(levelBadge, lp);
+        content.addView(badges);
+
+        // STATISTICS
+        LinearLayout stats = new LinearLayout(this);
+        stats.setGravity(Gravity.CENTER);
+        stats.setPadding(0, 8, 0, 18);
+
+        String[] values = {
+            String.valueOf(bookmarks.size()),
+            String.valueOf(following.size()),
+            String.valueOf(history.size()),
+            String.valueOf(xp)
+        };
+
+        String[] captions = {
+            "Favorit", "Following", "Riwayat", "XP"
+        };
+
+        for (int i = 0; i < values.length; i++) {
+            LinearLayout stat = new LinearLayout(this);
+            stat.setOrientation(1);
+            stat.setGravity(Gravity.CENTER);
+
+            TextView value = label(values[i], 21, Color.WHITE);
+            value.setGravity(Gravity.CENTER);
+            stat.addView(value);
+
+            TextView caption = label(
+                captions[i], 12, Color.LTGRAY
             );
-            empty.setPadding(0, 10, 0, 10);
-            content.addView(empty);
-        } else {
-            for (String favorite : bookmarks) {
-                TextView item = label("♡  " + favorite, 14, Color.WHITE);
-                item.setPadding(14, 12, 14, 12);
-                item.setBackground(shape(panel, 12));
-                LinearLayout.LayoutParams ip =
-                    new LinearLayout.LayoutParams(-1, -2);
-                ip.setMargins(0, 5, 0, 5);
-                content.addView(item, ip);
+            caption.setGravity(Gravity.CENTER);
+            stat.addView(caption);
+
+            stats.addView(stat,
+                new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        content.addView(stats);
+
+        // ACTION BUTTONS
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER);
+        actions.setPadding(0, 4, 0, 18);
+
+        Button guildButton = new Button(this);
+        guildButton.setText("♛ Guild");
+        actions.addView(guildButton,
+            new LinearLayout.LayoutParams(0, -2, 1));
+
+        Button affinityButton = new Button(this);
+        affinityButton.setText("☆ Afinitas");
+        actions.addView(affinityButton,
+            new LinearLayout.LayoutParams(0, -2, 1));
+
+        content.addView(actions);
+
+        guildButton.setOnClickListener(v -> guildHomeScreen());
+
+        affinityButton.setOnClickListener(v ->
+            Toast.makeText(this,
+                "Fitur Afinitas segera hadir",
+                Toast.LENGTH_SHORT).show()
+        );
+
+        // PROFILE TABS
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setGravity(Gravity.CENTER);
+        String[] tabNames = {"Komentar", "Favorit", "Riwayat"};
+
+        LinearLayout tabContent = new LinearLayout(this);
+        tabContent.setOrientation(1);
+        tabContent.setPadding(0, 16, 0, 10);
+
+        Runnable showComments = () -> {
+            tabContent.removeAllViews();
+            TextView empty = label(
+                "Belum ada komentar.", 14, Color.LTGRAY
+            );
+            empty.setPadding(12, 18, 12, 18);
+            tabContent.addView(empty);
+        };
+
+        Runnable showFavorites = () -> {
+            tabContent.removeAllViews();
+            if (bookmarks.isEmpty()) {
+                tabContent.addView(label(
+                    "Belum ada anime favorit.",
+                    14, Color.LTGRAY
+                ));
+            } else {
+                for (String item : bookmarks) {
+                    TextView row = label(
+                        "♡  " + item, 15, Color.WHITE
+                    );
+                    row.setPadding(14, 15, 14, 15);
+                    tabContent.addView(row);
+                }
             }
+        };
+
+        Runnable showHistory = () -> {
+            tabContent.removeAllViews();
+            if (history.isEmpty()) {
+                tabContent.addView(label(
+                    "Belum ada riwayat.", 14, Color.LTGRAY
+                ));
+            } else {
+                for (String item : history) {
+                    TextView row = label(
+                        "◷  " + item, 15, Color.WHITE
+                    );
+                    row.setPadding(14, 15, 14, 15);
+                    tabContent.addView(row);
+                }
+            }
+        };
+
+        for (int i = 0; i < tabNames.length; i++) {
+            final int selected = i;
+            Button tab = new Button(this);
+            tab.setText(tabNames[i]);
+            tabs.addView(tab,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+            tab.setOnClickListener(v -> {
+                if (selected == 0) showComments.run();
+                else if (selected == 1) showFavorites.run();
+                else showHistory.run();
+            });
         }
 
-        heading("AKTIVITAS");
-
-        TextView stats = label(
-            "Anime di Bookmark: " + bookmarks.size() +
-            "\nAnime di Following: " + following.size() +
-            "\nRiwayat anime: " + history.size() +
-            "\nDurasi menonton: Segera hadir",
-            14, Color.WHITE
-        );
-        stats.setPadding(16, 16, 16, 16);
-        stats.setBackground(shape(panel, 16));
-        content.addView(stats);
+        content.addView(tabs);
+        content.addView(tabContent);
+        showComments.run();
 
         Button edit = new Button(this);
         edit.setText("EDIT PROFILE");
@@ -455,11 +559,563 @@ public class MainActivity extends Activity {
         Button logout = new Button(this);
         logout.setText("LOGOUT");
         content.addView(logout);
-
         logout.setOnClickListener(v -> {
             auth.signOut();
             authScreen(false);
         });
+    }
+
+
+    void guildHomeScreen() {
+        start("SAILNIME Guild");
+        heading("GUILD CENTER");
+
+        if (auth.getCurrentUser() == null) return;
+
+        String uid = auth.getCurrentUser().getUid();
+
+        TextView description = label(
+            "Buat Guild sendiri dan kumpulkan anggota!",
+            14, Color.LTGRAY
+        );
+        content.addView(description);
+
+        Button explore = new Button(this);
+        explore.setText("EXPLORE GUILD");
+        content.addView(explore);
+        explore.setOnClickListener(v -> exploreGuildScreen());
+
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener(user -> {
+                if (isFinishing()) return;
+
+                content.removeViews(1, content.getChildCount() - 1);
+
+                content.addView(description);
+                content.addView(explore);
+
+                String guildId = user.getString("guildId");
+                boolean created = Boolean.TRUE.equals(
+                    user.getBoolean("hasCreatedGuild")
+                );
+
+                if (guildId != null && !guildId.isEmpty()) {
+                    heading("GUILD SAYA");
+
+                    db.collection("guilds").document(guildId).get()
+                        .addOnSuccessListener(guild -> {
+                            if (!guild.exists()) return;
+
+                            TextView name = label(
+                                guild.getString("name"),
+                                22, Color.WHITE
+                            );
+                            content.addView(name);
+
+                            TextView mode = label(
+                                "Mode: " + guild.getString("joinMode"),
+                                13, Color.LTGRAY
+                            );
+                            content.addView(mode);
+
+                            TextView members = label(
+                                "Anggota: " +
+                                guild.getLong("memberCount"),
+                                14, Color.WHITE
+                            );
+                            content.addView(members);
+
+                            if (uid.equals(guild.getString("ownerUid"))) {
+                                Button requests = new Button(this);
+                                requests.setText("KELOLA PERMINTAAN");
+                                content.addView(requests);
+                                requests.setOnClickListener(v ->
+                                    guildRequestsScreen(guildId)
+                                );
+                            }
+                        });
+                    return;
+                }
+
+                heading("BUAT GUILD");
+
+                TextView status = label(
+                    created
+                        ? "Kesempatan membuat Guild gratis sudah digunakan."
+                        : "Kamu memiliki 1 kesempatan membuat Guild gratis.",
+                    14, created ? Color.LTGRAY : Color.GREEN
+                );
+                content.addView(status);
+
+                if (!created) {
+                    Button create = new Button(this);
+                    create.setText("BUAT GUILD GRATIS");
+                    content.addView(create);
+                    create.setOnClickListener(v -> createGuildDialog());
+                }
+            })
+            .addOnFailureListener(e ->
+                Toast.makeText(this,
+                    "Gagal memuat Guild: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show()
+            );
+    }
+
+
+    void exploreGuildScreen() {
+        start("Explore Guild");
+        heading("TEMUKAN GUILD");
+
+        EditText searchGuild = new EditText(this);
+        searchGuild.setSingleLine(true);
+        searchGuild.setHint("Cari nama Guild...");
+        searchGuild.setTextColor(Color.WHITE);
+        searchGuild.setHintTextColor(Color.LTGRAY);
+        content.addView(searchGuild);
+
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(1);
+        content.addView(results);
+
+        Runnable load = () -> {
+            String keyword = searchGuild.getText()
+                .toString().trim().toLowerCase(Locale.ROOT);
+
+            results.removeAllViews();
+
+            db.collection("guilds")
+                .limit(100)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+
+                        String name = doc.getString("name");
+                        if (name == null ||
+                            !name.toLowerCase(Locale.ROOT)
+                                .contains(keyword)) continue;
+
+                        String mode = doc.getString("joinMode");
+                        Long count = doc.getLong("memberCount");
+
+                        LinearLayout card = new LinearLayout(this);
+                        card.setOrientation(1);
+                        card.setPadding(15, 14, 15, 14);
+                        card.setBackground(shape(panel, 15));
+
+                        TextView title = label(
+                            "🛡️ " + name, 18, Color.WHITE
+                        );
+                        card.addView(title);
+
+                        TextView details = label(
+                            "Anggota: " + (count == null ? 0 : count) +
+                            " • " +
+                            ("OPEN".equals(mode)
+                                ? "Langsung Join"
+                                : "Persetujuan Ketua"),
+                            12, Color.LTGRAY
+                        );
+                        details.setPadding(0, 7, 0, 8);
+                        card.addView(details);
+
+                        Button join = new Button(this);
+                        join.setText("LIHAT / GABUNG");
+                        card.addView(join);
+                        join.setOnClickListener(v ->
+                            joinGuild(doc.getId(), name, mode)
+                        );
+
+                        LinearLayout.LayoutParams cp =
+                            new LinearLayout.LayoutParams(-1, -2);
+                        cp.setMargins(0, 8, 0, 8);
+                        results.addView(card, cp);
+                    }
+
+                    if (results.getChildCount() == 0) {
+                        results.addView(label(
+                            "Guild tidak ditemukan.",
+                            14, Color.LTGRAY
+                        ));
+                    }
+                })
+                .addOnFailureListener(e ->
+                    Toast.makeText(this,
+                        "Gagal memuat Guild: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show()
+                );
+        };
+
+        searchGuild.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(
+                CharSequence s, int st, int c, int a) {}
+            public void onTextChanged(
+                CharSequence s, int st, int before, int count) {
+                load.run();
+            }
+            public void afterTextChanged(Editable e) {}
+        });
+
+        load.run();
+    }
+
+    void joinGuild(String guildId, String guildName, String mode) {
+        if (auth.getCurrentUser() == null) return;
+
+        String uid = auth.getCurrentUser().getUid();
+
+        new AlertDialog.Builder(this)
+            .setTitle(guildName)
+            .setMessage("Gabung ke Guild ini?")
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("LANJUT", (dialog, which) -> {
+                com.google.firebase.firestore.DocumentReference userRef =
+                    db.collection("users").document(uid);
+
+                com.google.firebase.firestore.DocumentReference guildRef =
+                    db.collection("guilds").document(guildId);
+
+                com.google.firebase.firestore.DocumentReference memberRef =
+                    guildRef.collection("members").document(uid);
+
+                if (!"OPEN".equals(mode)) {
+                    Map<String, Object> request = new HashMap<>();
+                    request.put("uid", uid);
+                    request.put("status", "PENDING");
+                    request.put("createdAt",
+                        com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                    guildRef.collection("requests").document(uid)
+                        .set(request)
+                        .addOnSuccessListener(v ->
+                            Toast.makeText(this,
+                                "Permintaan bergabung dikirim.",
+                                Toast.LENGTH_LONG).show()
+                        )
+                        .addOnFailureListener(e ->
+                            Toast.makeText(this,
+                                "Gagal mengirim permintaan: " +
+                                e.getMessage(), Toast.LENGTH_LONG).show()
+                        );
+                    return;
+                }
+
+                db.runTransaction(transaction -> {
+                    com.google.firebase.firestore.DocumentSnapshot user =
+                        transaction.get(userRef);
+                    com.google.firebase.firestore.DocumentSnapshot guild =
+                        transaction.get(guildRef);
+
+                    if (user.getString("guildId") != null) {
+                        throw new Exception(
+                            "Kamu sudah bergabung dengan Guild."
+                        );
+                    }
+
+                    if (!guild.exists() ||
+                        !"OPEN".equals(guild.getString("joinMode"))) {
+                        throw new Exception(
+                            "Guild ini tidak menerima join langsung."
+                        );
+                    }
+
+                    Map<String, Object> member = new HashMap<>();
+                    member.put("uid", uid);
+                    member.put("role", "MEMBER");
+                    member.put("joinedAt",
+                        com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                    Map<String, Object> profile = new HashMap<>();
+                    profile.put("guildId", guildId);
+
+                    transaction.set(memberRef, member);
+                    transaction.set(userRef, profile,
+                        com.google.firebase.firestore.SetOptions.merge());
+
+                    transaction.update(guildRef, "memberCount",
+                        (guild.getLong("memberCount") == null
+                            ? 0 : guild.getLong("memberCount")) + 1);
+
+                    return null;
+                }).addOnSuccessListener(v -> {
+                    Toast.makeText(this,
+                        "Berhasil bergabung!",
+                        Toast.LENGTH_LONG).show();
+                    guildHomeScreen();
+                }).addOnFailureListener(e ->
+                    Toast.makeText(this,
+                        "Gagal join: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show()
+                );
+            })
+            .show();
+    }
+
+
+    void guildRequestsScreen(String guildId) {
+        start("GUILD REQUESTS");
+        heading("PERMINTAAN BERGABUNG");
+
+        db.collection("guilds").document(guildId)
+            .collection("requests")
+            .whereEqualTo("status", "PENDING")
+            .get()
+            .addOnSuccessListener(result -> {
+                if (result.isEmpty()) {
+                    content.addView(label(
+                        "Belum ada permintaan bergabung.",
+                        14, Color.LTGRAY
+                    ));
+                    return;
+                }
+
+                for (com.google.firebase.firestore.DocumentSnapshot doc
+                        : result.getDocuments()) {
+                    String requestUid = doc.getString("uid");
+                    if (requestUid == null) continue;
+
+                    LinearLayout card = new LinearLayout(this);
+                    card.setOrientation(1);
+                    card.setPadding(16, 12, 16, 12);
+                    card.setBackgroundColor(panel);
+
+                    card.addView(label(
+                        "UID: " + requestUid,
+                        14, Color.WHITE
+                    ));
+
+                    Button accept = new Button(this);
+                    accept.setText("TERIMA");
+                    card.addView(accept);
+
+                    Button reject = new Button(this);
+                    reject.setText("TOLAK");
+                    card.addView(reject);
+
+                    content.addView(card);
+
+                    accept.setOnClickListener(v ->
+                        processGuildRequest(
+                            guildId, requestUid, true
+                        )
+                    );
+
+                    reject.setOnClickListener(v ->
+                        processGuildRequest(
+                            guildId, requestUid, false
+                        )
+                    );
+                }
+            })
+            .addOnFailureListener(e ->
+                Toast.makeText(this,
+                    "Gagal memuat permintaan: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show()
+            );
+    }
+
+    void processGuildRequest(
+        String guildId, String requestUid, boolean accept
+    ) {
+        if (auth.getCurrentUser() == null) return;
+
+        String leaderUid = auth.getCurrentUser().getUid();
+
+        com.google.firebase.firestore.DocumentReference guildRef =
+            db.collection("guilds").document(guildId);
+
+        com.google.firebase.firestore.DocumentReference userRef =
+            db.collection("users").document(requestUid);
+
+        com.google.firebase.firestore.DocumentReference requestRef =
+            guildRef.collection("requests").document(requestUid);
+
+        com.google.firebase.firestore.DocumentReference memberRef =
+            guildRef.collection("members").document(requestUid);
+
+        db.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot guild =
+                transaction.get(guildRef);
+
+            com.google.firebase.firestore.DocumentSnapshot user =
+                transaction.get(userRef);
+
+            com.google.firebase.firestore.DocumentSnapshot request =
+                transaction.get(requestRef);
+
+            if (!guild.exists()
+                    || !leaderUid.equals(guild.getString("ownerUid"))) {
+                throw new Exception("Hanya Leader yang bisa mengelola permintaan.");
+            }
+
+            if (!request.exists()
+                    || !"PENDING".equals(request.getString("status"))) {
+                throw new Exception("Permintaan sudah diproses.");
+            }
+
+            if (!accept) {
+                transaction.update(requestRef,
+                    "status", "REJECTED");
+                return null;
+            }
+
+            if (user.getString("guildId") != null) {
+                throw new Exception("Pengguna sudah bergabung dengan Guild lain.");
+            }
+
+            Map<String, Object> member = new HashMap<>();
+            member.put("uid", requestUid);
+            member.put("role", "MEMBER");
+            member.put("joinedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            transaction.set(memberRef, member);
+            transaction.update(userRef, "guildId", guildId);
+            transaction.update(requestRef,
+                "status", "ACCEPTED");
+            transaction.update(requestRef,
+                "decidedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            long count = guild.getLong("memberCount") == null
+                ? 0 : guild.getLong("memberCount");
+
+            transaction.update(guildRef, new HashMap<String, Object>() {{
+                put("memberCount", count + 1);
+                put("lastAcceptedUid", requestUid);
+            }});
+
+            return null;
+        }).addOnSuccessListener(result -> {
+            Toast.makeText(this,
+                accept ? "Anggota berhasil diterima!" :
+                    "Permintaan ditolak.",
+                Toast.LENGTH_LONG).show();
+            guildRequestsScreen(guildId);
+        }).addOnFailureListener(e ->
+            Toast.makeText(this,
+                "Gagal memproses: " + e.getMessage(),
+                Toast.LENGTH_LONG).show()
+        );
+    }
+
+    void createGuildDialog() {
+        if (auth.getCurrentUser() == null) return;
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(1);
+        form.setPadding(20, 10, 20, 5);
+
+        EditText name = new EditText(this);
+        name.setHint("Nama Guild");
+        name.setSingleLine(true);
+        form.addView(name);
+
+        EditText desc = new EditText(this);
+        desc.setHint("Deskripsi Guild");
+        form.addView(desc);
+
+        String[] modes = {
+            "Langsung Join",
+            "Perlu Persetujuan Ketua"
+        };
+
+        final int[] selectedMode = {0};
+
+        new AlertDialog.Builder(this)
+            .setTitle("Buat Guild Gratis")
+            .setView(form)
+            .setSingleChoiceItems(
+                modes, 0,
+                (dialog, which) -> selectedMode[0] = which
+            )
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("BUAT", (dialog, which) -> {
+                String guildName = name.getText().toString().trim();
+                String guildDesc = desc.getText().toString().trim();
+
+                if (guildName.length() < 3) {
+                    Toast.makeText(this,
+                        "Nama Guild minimal 3 karakter",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                createGuildOnline(
+                    guildName, guildDesc,
+                    selectedMode[0] == 0 ? "OPEN" : "APPROVAL"
+                );
+            })
+            .show();
+    }
+
+    void createGuildOnline(
+        String guildName, String guildDesc, String joinMode
+    ) {
+        String uid = auth.getCurrentUser().getUid();
+
+        com.google.firebase.firestore.DocumentReference userRef =
+            db.collection("users").document(uid);
+
+        com.google.firebase.firestore.DocumentReference guildRef =
+            db.collection("guilds").document();
+
+        db.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot user =
+                transaction.get(userRef);
+
+            if (Boolean.TRUE.equals(user.getBoolean("hasCreatedGuild"))) {
+                throw new Exception(
+                    "Kesempatan membuat Guild sudah digunakan."
+                );
+            }
+
+            if (user.getString("guildId") != null) {
+                throw new Exception(
+                    "Kamu sudah menjadi anggota Guild."
+                );
+            }
+
+            Map<String, Object> guild = new HashMap<>();
+            guild.put("name", guildName);
+            guild.put("description", guildDesc);
+            guild.put("ownerUid", uid);
+            guild.put("joinMode", joinMode);
+            guild.put("avatar", "🛡️");
+            guild.put("memberCount", 1);
+            guild.put("createdAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            Map<String, Object> profile = new HashMap<>();
+            profile.put("hasCreatedGuild", true);
+            profile.put("guildId", guildRef.getId());
+
+            Map<String, Object> member = new HashMap<>();
+            member.put("uid", uid);
+            member.put("role", "LEADER");
+            member.put("joinedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            transaction.set(guildRef, guild);
+            transaction.set(userRef, profile,
+                com.google.firebase.firestore.SetOptions.merge());
+
+            transaction.set(
+                guildRef.collection("members").document(uid),
+                member
+            );
+
+            return null;
+        }).addOnSuccessListener(result -> {
+            Toast.makeText(this,
+                "Guild berhasil dibuat!",
+                Toast.LENGTH_LONG).show();
+            guildHomeScreen();
+        }).addOnFailureListener(e ->
+            Toast.makeText(this,
+                "Gagal membuat Guild: " + e.getMessage(),
+                Toast.LENGTH_LONG).show()
+        );
     }
 
     void editProfileDialog() {
