@@ -3803,16 +3803,21 @@ content.addView(xpProgress, xpParams);
                 11, purple
             ));
 
+            int totalEpisodes = 0;
+            try {
+                totalEpisodes = Integer.parseInt(anime.episodes);
+            } catch (Exception ignored) {}
+
             info.addView(label(
-                anime.episodes > 0
-                    ? anime.episodes + " total episode"
+                totalEpisodes > 0
+                    ? totalEpisodes + " total episode"
                     : "Jumlah episode belum diketahui",
                 10, Color.LTGRAY
             ));
 
-            if (episode != null && anime.episodes > 0) {
+            if (episode != null && totalEpisodes > 0) {
                 int progress = Math.min(
-                    100, episode * 100 / anime.episodes
+                    100, episode * 100 / totalEpisodes
                 );
 
                 ProgressBar bar = new ProgressBar(
