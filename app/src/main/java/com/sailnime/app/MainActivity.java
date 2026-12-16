@@ -15,6 +15,7 @@ import java.io.*;
 import java.util.*;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.messaging.FirebaseMessaging;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -104,7 +105,34 @@ static final int PICK_PROFILE_AVATAR = 701;
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
+        registerSailnimeFCM();
+
         showAnimeOpening();
+    }
+
+
+    void registerSailnimeFCM() {
+        FirebaseMessaging.getInstance().getToken()
+            .addOnSuccessListener(token -> {
+                if (auth.getCurrentUser() != null) {
+                    String uid = auth.getCurrentUser().getUid();
+
+                    db.collection("users")
+                        .document(uid)
+                        .collection("devices")
+                        .document(token)
+                        .set(new HashMap<String, Object>() {{
+                            put("token", token);
+                            put("platform", "android");
+                            put("updatedAt",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+                        }});
+                } else {
+                    getPreferences(0).edit()
+                        .putString("pending_fcm_token", token)
+                        .apply();
+                }
+            });
     }
 
     void showAnimeOpening() {
@@ -280,6 +308,7 @@ static final int PICK_PROFILE_AVATAR = 701;
                 auth.createUserWithEmailAndPassword(mail, pass)
                     .addOnCompleteListener(task -> {
                         if (task.isSuccessful()) {
+                            registerSailnimeFCM();
                             Toast.makeText(this, "Akun berhasil dibuat",
                                 Toast.LENGTH_SHORT).show();
                             openApp();
@@ -297,6 +326,7 @@ static final int PICK_PROFILE_AVATAR = 701;
                 auth.signInWithEmailAndPassword(mail, pass)
                     .addOnCompleteListener(task -> {
                         if (task.isSuccessful()) {
+                            registerSailnimeFCM();
                             Toast.makeText(this, "Login berhasil",
                                 Toast.LENGTH_SHORT).show();
                             openApp();
@@ -365,6 +395,7 @@ static final int PICK_PROFILE_AVATAR = 701;
                                     .addOnCompleteListener(MainActivity.this,
                                         task -> {
                                             if (task.isSuccessful()) {
+                                                registerSailnimeFCM();
                                                 Toast.makeText(
                                                     MainActivity.this,
                                                     "Login Google berhasil",
@@ -2066,6 +2097,11 @@ content.addView(xpProgress, xpParams);
         header.addView(sub);
         root.addView(header);
 
+        TextView notificationButton = label("🔔 Notifikasi", 14, purple);
+        notificationButton.setPadding(22, 8, 22, 12);
+        notificationButton.setOnClickListener(v -> notificationCenterScreen());
+        root.addView(notificationButton);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
 
@@ -2115,6 +2151,65 @@ content.addView(xpProgress, xpParams);
 
         root.addView(nav);
         setContentView(root);
+    }
+
+
+    void notificationCenterScreen() {
+        start("Notification Center");
+        heading("🔔 NOTIFIKASI TERBARU");
+
+        if (auth.getCurrentUser() == null) {
+            heading("Login untuk melihat notifikasi.");
+            return;
+        }
+
+        db.collection("users")
+            .document(auth.getCurrentUser().getUid())
+            .collection("notifications")
+            .orderBy("createdAt",
+                com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
+            .get()
+            .addOnSuccessListener(snapshot -> {
+                if (snapshot.isEmpty()) {
+                    heading("Belum ada notifikasi.");
+                    return;
+                }
+
+                for (com.google.firebase.firestore.DocumentSnapshot doc
+                        : snapshot.getDocuments()) {
+                    String title = doc.getString("title");
+                    String body = doc.getString("body");
+
+                    LinearLayout card = new LinearLayout(this);
+                    card.setOrientation(1);
+                    card.setPadding(16, 14, 16, 14);
+
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(Color.rgb(35, 37, 46));
+                    bg.setCornerRadius(18);
+                    card.setBackground(bg);
+
+                    TextView titleView = label(
+                        title == null ? "SAILNIME" : title,
+                        16, Color.WHITE);
+                    titleView.setTypeface(null, 1);
+                    card.addView(titleView);
+
+                    TextView bodyView = label(
+                        body == null ? "" : body,
+                        13, Color.LTGRAY);
+                    bodyView.setPadding(0, 7, 0, 0);
+                    card.addView(bodyView);
+
+                    LinearLayout.LayoutParams params =
+                        new LinearLayout.LayoutParams(-1, -2);
+                    params.bottomMargin = 12;
+                    content.addView(card, params);
+                }
+            })
+            .addOnFailureListener(e ->
+                heading("Gagal memuat notifikasi: " + e.getMessage()));
     }
 
     void heading(String s) {
