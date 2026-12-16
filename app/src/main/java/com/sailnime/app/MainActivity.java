@@ -30,9 +30,9 @@ import com.google.firebase.auth.GoogleAuthProvider;
 
 public class MainActivity extends Activity {
 
-    int bg = Color.rgb(39,25,72);
-    int panel = Color.rgb(65,47,100);
-    int purple = Color.rgb(210,160,255);
+    int bg = Color.rgb(22,23,28);
+    int panel = Color.rgb(31,33,42);
+    int purple = Color.rgb(245,205,85);
     LinearLayout root, content;
     EditText search;
     Handler handler = new Handler();
@@ -502,9 +502,9 @@ protected void onActivityResult(
         banner.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             new int[]{
-                Color.rgb(130, 85, 205),
-                Color.rgb(75, 85, 175),
-                Color.rgb(40, 65, 125)
+                Color.rgb(42, 57, 83),
+                Color.rgb(27, 35, 51),
+                Color.rgb(20, 23, 31)
             }
         ));
 
@@ -515,7 +515,7 @@ protected void onActivityResult(
         banner.addView(bannerTitle);
 
         FrameLayout avatarFrame = new FrameLayout(this);
-        avatarFrame.setBackground(shape(Color.rgb(75, 65, 95), 100));
+        avatarFrame.setBackground(shape(Color.rgb(57, 62, 76), 100));
         avatarFrame.setClipToOutline(true);
 
         TextView initial = label(
@@ -546,7 +546,7 @@ protected void onActivityResult(
         TextView cameraIcon = label("📷", 15, Color.WHITE);
         cameraIcon.setGravity(Gravity.CENTER);
         cameraIcon.setBackground(shape(
-            Color.rgb(135, 90, 220), 40
+            Color.rgb(220, 178, 75), 40
         ));
         FrameLayout.LayoutParams cameraParams =
             new FrameLayout.LayoutParams(38, 38);
@@ -555,7 +555,7 @@ protected void onActivityResult(
         cameraIcon.setOnClickListener(v -> pickProfileAvatar());
 
         FrameLayout.LayoutParams avatarParams =
-            new FrameLayout.LayoutParams(112, 112);
+            new FrameLayout.LayoutParams(120, 120);
         avatarParams.gravity =
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         banner.addView(avatarFrame, avatarParams);
@@ -563,7 +563,7 @@ protected void onActivityResult(
         avatarFrame.setOnClickListener(v -> pickProfileAvatar());
 
         LinearLayout.LayoutParams bannerParams =
-            new LinearLayout.LayoutParams(-1, 175);
+            new LinearLayout.LayoutParams(-1, 195);
         bannerParams.setMargins(-18, -16, -18, 0);
         content.addView(banner, bannerParams);
 
@@ -587,7 +587,7 @@ protected void onActivityResult(
         badges.setPadding(0, 14, 0, 14);
 
         TextView guildBadge = label(
-            "♛ " + guild, 13, Color.rgb(255, 210, 120)
+            "♛ " + guild, 13, Color.rgb(245, 205, 105)
         );
         guildBadge.setGravity(Gravity.CENTER);
         guildBadge.setPadding(14, 10, 14, 10);
@@ -596,12 +596,12 @@ protected void onActivityResult(
 
         TextView levelBadge = label(
             "  ⚡ Lvl. " + level + "  ", 14,
-            Color.rgb(255, 220, 120)
+            Color.rgb(245, 205, 105)
         );
         levelBadge.setGravity(Gravity.CENTER);
         levelBadge.setPadding(10, 10, 10, 10);
         levelBadge.setBackground(shape(
-            Color.rgb(75, 60, 35), 30
+            Color.rgb(65, 53, 31), 30
         ));
 
         LinearLayout.LayoutParams lp =
@@ -616,7 +616,7 @@ int currentXp = xp % 100;
 TextView xpLabel = label(
     "⚡ PROGRESS LEVEL " + level +
     "     " + currentXp + " / 100 XP",
-    13, Color.rgb(220, 190, 255)
+    13, Color.rgb(245, 205, 105)
 );
 xpLabel.setPadding(4, 8, 4, 8);
 content.addView(xpLabel);
@@ -643,7 +643,8 @@ content.addView(xpProgress, xpParams);
         // STATISTICS
         LinearLayout stats = new LinearLayout(this);
         stats.setGravity(Gravity.CENTER);
-        stats.setPadding(0, 8, 0, 18);
+        stats.setPadding(8, 15, 8, 15);
+        stats.setBackground(shape(Color.rgb(31, 33, 42), 20));
 
         String[] values = {
             String.valueOf(bookmarks.size()),
@@ -679,7 +680,7 @@ content.addView(xpProgress, xpParams);
         // ACTION BUTTONS
         LinearLayout actions = new LinearLayout(this);
         actions.setGravity(Gravity.CENTER);
-        actions.setPadding(0, 4, 0, 18);
+        actions.setPadding(0, 14, 0, 18);
 
         Button guildButton = styledButton();
         guildButton.setText("♛ Guild");
@@ -698,13 +699,15 @@ content.addView(xpProgress, xpParams);
         affinityButton.setOnClickListener(v -> affinityScreen());
 
         Button creatorButton = styledButton();
-        creatorButton.setText("✦ CREATOR STUDIO");
+        creatorButton.setText("✦  CREATOR STUDIO");
         content.addView(creatorButton);
         creatorButton.setOnClickListener(v -> creatorDashboard());
 
         // PROFILE TABS
         LinearLayout tabs = new LinearLayout(this);
         tabs.setGravity(Gravity.CENTER);
+        tabs.setPadding(5, 8, 5, 8);
+        tabs.setBackground(shape(Color.rgb(31, 33, 42), 16));
         String[] tabNames = {"Komentar", "Favorit", "Riwayat"};
 
         LinearLayout tabContent = new LinearLayout(this);
@@ -2048,29 +2051,19 @@ content.addView(xpProgress, xpParams);
     void start(String subtitle) {
         root = new LinearLayout(this);
         root.setOrientation(1);
-        root.setPadding(18, 16, 18, 8);
-        GradientDrawable wallpaper = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{
-                Color.rgb(112,76,174),
-                Color.rgb(75,65,155),
-                Color.rgb(45,65,125),
-                Color.rgb(45,35,85)
-            }
-        );
-        root.setBackground(wallpaper);
+        root.setBackgroundColor(Color.rgb(22, 23, 28));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(1);
-        header.setPadding(2, 4, 2, 14);
+        header.setPadding(22, 18, 22, 14);
 
-        TextView logo = label("✦ S A I L N I M E", 23, Color.WHITE);
+        TextView logo = label("SAILNIME", 23, Color.WHITE);
+        logo.setTypeface(null, 1);
         header.addView(logo);
 
         TextView sub = label(subtitle, 12, Color.LTGRAY);
         sub.setPadding(0, 5, 0, 0);
         header.addView(sub);
-
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -2078,22 +2071,24 @@ content.addView(xpProgress, xpParams);
 
         content = new LinearLayout(this);
         content.setOrientation(1);
+        content.setPadding(16, 8, 16, 22);
         scroll.addView(content);
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(55, 43, 70));
+        divider.setBackgroundColor(Color.rgb(45, 46, 53));
         root.addView(divider, new LinearLayout.LayoutParams(-1, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(5, 7, 5, 7);
-        nav.setBackground(shape(Color.argb(115, 25, 20, 65), 35));
-        nav.setElevation(12);
+        nav.setBackgroundColor(Color.rgb(19, 20, 24));
 
-        String[] names = {"Home", "Explore", "Jadwal", "Bookmark", "History", "Account"};
-        String[] icons = {"⌂", "⌕", "▦", "♡", "◷", "●"};
+        String[] names = {
+            "Home", "Jadwal", "Subscribed", "History", "Statistics"
+        };
+        String[] icons = {"⌂", "▦", "▶", "◷", "⌁"};
 
         for (int i = 0; i < names.length; i++) {
             final String name = names[i];
@@ -2101,16 +2096,17 @@ content.addView(xpProgress, xpParams);
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(1);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(2, 7, 2, 7);
-            item.setBackground(shape(Color.argb(35, 220, 195, 255), 28));
+            item.setPadding(2, 9, 2, 7);
 
-            TextView icon = label(icons[i], 20, purple);
+            TextView icon = label(icons[i], 23,
+                Color.rgb(235, 235, 240));
             icon.setGravity(Gravity.CENTER);
             item.addView(icon);
 
-            TextView text = label(names[i], 10, Color.LTGRAY);
+            TextView text = label(names[i], 10,
+                Color.rgb(190, 191, 200));
             text.setGravity(Gravity.CENTER);
-            text.setPadding(0, 3, 0, 0);
+            text.setPadding(0, 4, 0, 0);
             item.addView(text);
 
             nav.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
@@ -2119,7 +2115,6 @@ content.addView(xpProgress, xpParams);
 
         root.addView(nav);
         setContentView(root);
-        addBubbleWallpaper();
     }
 
     void heading(String s) {
@@ -2130,56 +2125,175 @@ content.addView(xpProgress, xpParams);
 
 
     void showWeeklySchedule() {
+        start("Jadwal Anime");
+
         String[] days = {
             "Minggu", "Senin", "Selasa", "Rabu",
             "Kamis", "Jumat", "Sabtu"
         };
 
-        Calendar now = Calendar.getInstance();
+        Calendar today = Calendar.getInstance();
+        int todayIndex = (today.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+
+        heading("JADWAL TAYANG");
+
+        TextView dateLabel = label(
+            new java.text.SimpleDateFormat(
+                "EEEE, dd MMMM yyyy",
+                java.util.Locale.getDefault()
+            ).format(today.getTime()),
+            12, Color.LTGRAY
+        );
+        content.addView(dateLabel);
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setGravity(Gravity.CENTER);
+        tabs.setPadding(0, 15, 0, 15);
+        content.addView(tabs);
+
+        LinearLayout scheduleList = new LinearLayout(this);
+        scheduleList.setOrientation(1);
+        content.addView(scheduleList);
+
+        for (int d = 0; d < 7; d++) {
+            final int selected = d;
+
+            LinearLayout tab = new LinearLayout(this);
+            tab.setOrientation(1);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(4, 10, 4, 10);
+
+            TextView day = label(days[d].substring(0, 3), 11,
+                d == todayIndex ? Color.BLACK : Color.LTGRAY);
+            day.setGravity(Gravity.CENTER);
+            tab.addView(day);
+
+            TextView number = label(
+                String.valueOf(((today.get(Calendar.DAY_OF_MONTH)
+                    - todayIndex + d + 7) % 31) + 1),
+                16, d == todayIndex ? Color.BLACK : Color.WHITE
+            );
+            number.setTypeface(null, 1);
+            number.setGravity(Gravity.CENTER);
+            tab.addView(number);
+
+            tab.setBackground(shape(
+                d == todayIndex ? purple : Color.rgb(34, 35, 42), 13
+            ));
+
+            LinearLayout.LayoutParams tp =
+                new LinearLayout.LayoutParams(0, -2, 1);
+            tp.setMargins(3, 0, 3, 0);
+            tabs.addView(tab, tp);
+
+            tab.setOnClickListener(v -> {
+                for (int i = 0; i < tabs.getChildCount(); i++) {
+                    LinearLayout item = (LinearLayout) tabs.getChildAt(i);
+                    item.setBackground(shape(
+                        i == selected ? purple : Color.rgb(34, 35, 42), 13
+                    ));
+                    int textColor = i == selected
+                        ? Color.BLACK : Color.WHITE;
+                    for (int j = 0; j < item.getChildCount(); j++) {
+                        ((TextView)item.getChildAt(j))
+                            .setTextColor(textColor);
+                    }
+                }
+                renderScheduleCards(scheduleList, selected, days);
+            });
+        }
+
+        renderScheduleCards(scheduleList, todayIndex, days);
+    }
+
+    void renderScheduleCards(
+        LinearLayout destination, int selectedDay, String[] days
+    ) {
+        destination.removeAllViews();
+
+        TextView dayHeading = label(
+            days[(selectedDay + 1) % 7].toUpperCase(),
+            16, Color.WHITE
+        );
+        dayHeading.setTypeface(null, 1);
+        dayHeading.setPadding(0, 8, 0, 12);
+        destination.addView(dayHeading);
+
+        ArrayList<Anime> matches = new ArrayList<>();
         Calendar airing = Calendar.getInstance();
 
-        heading("📅 Jadwal Tayang Mingguan");
+        for (Anime a : catalog) {
+            if (a.airingAt <= 0 || a.nextEpisode <= 0) continue;
 
-        for (int day = 2; day <= 8; day++) {
-            int calendarDay = day == 8 ? Calendar.SUNDAY : day;
+            airing.setTimeInMillis(a.airingAt * 1000L);
+            int animeDay = (airing.get(Calendar.DAY_OF_WEEK) + 5) % 7;
 
-            TextView dayTitle = label(
-                days[calendarDay - 1], 17, Color.WHITE
+            if (animeDay == selectedDay) matches.add(a);
+        }
+
+        java.util.Collections.sort(matches,
+            (a, b) -> Long.compare(a.airingAt, b.airingAt));
+
+        if (matches.isEmpty()) {
+            TextView empty = label(
+                "Belum ada jadwal anime untuk hari ini.",
+                13, Color.LTGRAY
             );
-            content.addView(dayTitle);
+            empty.setPadding(0, 20, 0, 20);
+            destination.addView(empty);
+            return;
+        }
 
-            boolean found = false;
+        for (Anime anime : matches) {
+            LinearLayout card = new LinearLayout(this);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(10, 10, 12, 10);
+            card.setBackground(shape(Color.rgb(32, 34, 41), 16));
 
-            for (Anime a : catalog) {
-                if (a.airingAt <= 0) continue;
+            LinearLayout.LayoutParams cp =
+                new LinearLayout.LayoutParams(-1, -2);
+            cp.bottomMargin = 10;
+            destination.addView(card, cp);
 
-                airing.setTimeInMillis(a.airingAt * 1000L);
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackground(shape(Color.DKGRAY, 10));
+            poster.setClipToOutline(true);
+            card.addView(poster,
+                new LinearLayout.LayoutParams(76, 100));
+            poster.setTag(anime.image);
+            loadImage(anime.image, poster);
 
-                int animeDay = airing.get(Calendar.DAY_OF_WEEK);
-                int targetDay = calendarDay;
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(1);
+            info.setPadding(12, 0, 0, 0);
+            card.addView(info,
+                new LinearLayout.LayoutParams(0, -2, 1));
 
-                if (animeDay != targetDay) continue;
-                if (a.nextEpisode <= 0) continue;
+            TextView name = label(anime.title, 14, Color.WHITE);
+            name.setTypeface(null, 1);
+            name.setMaxLines(2);
+            info.addView(name);
 
-                String time = new java.text.SimpleDateFormat(
-                    "HH:mm", java.util.Locale.getDefault()
-                ).format(airing.getTime());
+            info.addView(label(
+                "EPISODE " + anime.nextEpisode,
+                11, purple
+            ));
 
-                content.addView(label(
-                    "• " + a.title + " — Episode " +
-                    a.nextEpisode + " | " + time,
-                    14, Color.LTGRAY
-                ));
+            String time = new java.text.SimpleDateFormat(
+                "HH:mm", java.util.Locale.getDefault()
+            ).format(new java.util.Date(anime.airingAt * 1000L));
 
-                found = true;
-            }
+            info.addView(label(
+                "◷  " + time, 12, Color.LTGRAY
+            ));
 
-            if (!found) {
-                content.addView(label(
-                    "Belum ada jadwal di katalog.",
-                    13, Color.GRAY
-                ));
-            }
+            info.addView(label(
+                "★ " + anime.score, 11,
+                Color.rgb(245, 205, 85)
+            ));
+
+            card.setOnClickListener(v -> showDetail(anime));
         }
     }
 
@@ -2303,7 +2417,7 @@ content.addView(xpProgress, xpParams);
     }
 
     void home() {
-        start("Discover your next favorite anime");
+        start("ANIME • COMMUNITY • DISCOVER");
 
         // PROFILE HEADER
         android.content.SharedPreferences hp = getPreferences(0);
@@ -2313,8 +2427,8 @@ content.addView(xpProgress, xpParams);
 
         LinearLayout profileHeader = new LinearLayout(this);
         profileHeader.setGravity(Gravity.CENTER_VERTICAL);
-        profileHeader.setPadding(14, 12, 14, 12);
-        profileHeader.setBackground(shape(panel, 22));
+        profileHeader.setPadding(16, 15, 16, 15);
+        profileHeader.setBackground(shape(Color.rgb(34, 35, 42), 24));
 
         FrameLayout avatarFrame = new FrameLayout(this);
         avatarFrame.setBackground(shape(Color.rgb(100, 75, 145), 50));
@@ -2332,16 +2446,16 @@ content.addView(xpProgress, xpParams);
             new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout.LayoutParams avatarParams =
-            new LinearLayout.LayoutParams(52, 52);
+            new LinearLayout.LayoutParams(58, 58);
         avatarParams.rightMargin = 12;
         profileHeader.addView(avatarFrame, avatarParams);
 
         LinearLayout profileInfo = new LinearLayout(this);
         profileInfo.setOrientation(1);
-        profileInfo.addView(label(homeName, 16, Color.WHITE));
+        profileInfo.addView(label(homeName, 17, Color.WHITE));
         profileInfo.addView(label(
-            "⚡ LEVEL " + homeLevel + " • " + (homeXp % 100) + " XP",
-            12, Color.LTGRAY
+            "✦ LEVEL " + homeLevel + "  •  " + (homeXp % 100) + " XP",
+            12, Color.rgb(245, 205, 85)
         ));
         profileHeader.addView(profileInfo,
             new LinearLayout.LayoutParams(0, -2, 1));
@@ -2349,13 +2463,13 @@ content.addView(xpProgress, xpParams);
         profileHeader.setOnClickListener(v -> accountScreen());
         LinearLayout.LayoutParams profileParams =
             new LinearLayout.LayoutParams(-1, -2);
-        profileParams.bottomMargin = 20;
+        profileParams.bottomMargin = 24;
         content.addView(profileHeader, 0, profileParams);
 
-        heading("TRENDING ANIME ✦");
+        heading("FEATURED ANIME");
 
         TextView heroHint = label(
-            "Anime populer pilihan untuk kamu", 12, Color.LTGRAY
+            "Temukan anime pilihan minggu ini", 12, Color.LTGRAY
         );
         content.addView(heroHint);
 
@@ -2374,12 +2488,12 @@ content.addView(xpProgress, xpParams);
             Anime anime = catalog.get(index);
 
             FrameLayout frame = new FrameLayout(this);
-            frame.setBackground(shape(panel, 20));
+            frame.setBackground(shape(Color.rgb(34, 35, 42), 24));
             frame.setClipToOutline(true);
             frame.setElevation(8);
 
             LinearLayout.LayoutParams fp =
-                new LinearLayout.LayoutParams(172, 245);
+                new LinearLayout.LayoutParams(205, 285);
             fp.setMargins(0, 0, 12, 0);
             featured.addView(frame, fp);
 
@@ -2399,7 +2513,7 @@ content.addView(xpProgress, xpParams);
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{
                     Color.TRANSPARENT,
-                    Color.argb(235, 25, 15, 48)
+                    Color.argb(235, 10, 11, 15)
                 }
             ));
             number.setTextSize(12);
@@ -2410,7 +2524,7 @@ content.addView(xpProgress, xpParams);
             frame.setOnClickListener(v -> showDetail(anime));
         }
 
-        heading("▶ CONTINUE WATCHING");
+        heading("CONTINUE WATCHING  ›");
         continueWatchingContainer = new LinearLayout(this);
         continueWatchingContainer.setOrientation(1);
         content.addView(continueWatchingContainer);
@@ -2462,7 +2576,7 @@ content.addView(xpProgress, xpParams);
         }
         content.addView(categories);
 
-        heading("📅 JADWAL TAYANG MINGGU INI");
+        heading("JADWAL TAYANG  ›");
 
         LinearLayout schedulePreview = new LinearLayout(this);
         schedulePreview.setOrientation(1);
@@ -2506,10 +2620,10 @@ content.addView(xpProgress, xpParams);
 
         showScheduleDay(schedulePreview, todayIndex);
 
-        heading("🆕 NEW EPISODE");
+        heading("NEW EPISODES  ›");
         showNewEpisodes();
 
-        heading("🔥 POPULAR ANIME");
+        heading("POPULAR ANIME  ›");
         addAnimeRail("Popular", "Popular");
 
         String[] genres = {
@@ -3484,11 +3598,249 @@ content.addView(xpProgress, xpParams);
 
     void showList(String title,HashSet<String> names) {
         start(title);
-        heading(title);
-        for(String n:names) {
-            for(Anime a:catalog) {
-                if(a.title.equals(n)) addCard(a);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(0, 4, 0, 15);
+
+        TextView headingText = label(title.toUpperCase(), 20, Color.WHITE);
+        headingText.setTypeface(null, 1);
+        top.addView(headingText, new LinearLayout.LayoutParams(0, -2, 1));
+
+        top.addView(label(names.size() + " ANIME", 11, purple));
+        content.addView(top);
+
+        java.util.ArrayList<Anime> results = new java.util.ArrayList<>();
+        for (String name : names) {
+            for (Anime a : catalog) {
+                if (a.title.equals(name)) {
+                    results.add(a);
+                    break;
+                }
             }
+        }
+
+        if (results.isEmpty()) {
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(1);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(15, 55, 15, 55);
+
+            TextView symbol = label("✦", 38, purple);
+            symbol.setGravity(Gravity.CENTER);
+            empty.addView(symbol);
+
+            TextView message = label(
+                "Belum ada anime di sini", 15, Color.WHITE
+            );
+            message.setGravity(Gravity.CENTER);
+            message.setPadding(0, 12, 0, 5);
+            empty.addView(message);
+
+            TextView hint = label(
+                "Anime yang kamu simpan akan muncul di halaman ini.",
+                12, Color.LTGRAY
+            );
+            hint.setGravity(Gravity.CENTER);
+            empty.addView(hint);
+
+            content.addView(empty);
+            return;
+        }
+
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int sidePadding = (int)(32 * getResources().getDisplayMetrics().density);
+        int gap = (int)(10 * getResources().getDisplayMetrics().density);
+        int cellWidth = (screenWidth - sidePadding - gap * 2) / 3;
+        int posterHeight = (int)(cellWidth * 1.42f);
+
+        LinearLayout row = null;
+
+        for (int i = 0; i < results.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams rp =
+                    new LinearLayout.LayoutParams(-1, -2);
+                rp.bottomMargin = 15;
+                content.addView(row, rp);
+            }
+
+            Anime a = results.get(i);
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(1);
+            item.setPadding(0, 0, 0, 3);
+
+            LinearLayout.LayoutParams ip =
+                new LinearLayout.LayoutParams(0, -2, 1);
+            ip.setMargins(0, 0, gap, 0);
+            row.addView(item, ip);
+
+            FrameLayout posterFrame = new FrameLayout(this);
+            posterFrame.setBackground(shape(
+                Color.rgb(37, 39, 47), 12
+            ));
+            posterFrame.setClipToOutline(true);
+            item.addView(posterFrame,
+                new LinearLayout.LayoutParams(-1, posterHeight));
+
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setTag(a.image);
+            posterFrame.addView(poster,
+                new FrameLayout.LayoutParams(-1, -1));
+            loadImage(a.image, poster);
+
+            TextView score = label(
+                "★ " + a.score, 10, Color.rgb(245, 205, 85)
+            );
+            score.setPadding(6, 4, 6, 4);
+            score.setBackground(shape(
+                Color.argb(210, 15, 16, 20), 7
+            ));
+            FrameLayout.LayoutParams scoreParams =
+                new FrameLayout.LayoutParams(
+                    -2, -2, Gravity.BOTTOM | Gravity.LEFT
+                );
+            scoreParams.setMargins(6, 0, 0, 6);
+            posterFrame.addView(score, scoreParams);
+
+            TextView name = label(a.title, 12, Color.WHITE);
+            name.setTypeface(null, 1);
+            name.setMaxLines(2);
+            name.setPadding(1, 7, 1, 2);
+            item.addView(name);
+
+            TextView eps = label(
+                a.episodes + " Episodes", 10, Color.LTGRAY
+            );
+            item.addView(eps);
+
+            item.setOnClickListener(v -> showDetail(a));
+        }
+
+        if (row != null) {
+            int remainder = results.size() % 3;
+            if (remainder != 0) {
+                for (int i = remainder; i < 3; i++) {
+                    View spacer = new View(this);
+                    row.addView(spacer,
+                        new LinearLayout.LayoutParams(0, 1, 1));
+                }
+            }
+        }
+    }
+
+    void historyScreen() {
+        start("Riwayat Tontonan");
+        heading("RECENTLY WATCHED");
+
+        TextView count = label(
+            history.size() + " anime dalam riwayat",
+            12, Color.LTGRAY
+        );
+        content.addView(count);
+
+        if (history.isEmpty()) {
+            content.addView(label(
+                "Riwayat tontonan masih kosong.",
+                13, Color.LTGRAY
+            ));
+            return;
+        }
+
+        for (String title : history) {
+            Anime found = null;
+            for (Anime a : catalog) {
+                if (a.title.equals(title)) {
+                    found = a;
+                    break;
+                }
+            }
+            if (found == null) continue;
+
+            final Anime anime = found;
+            Integer episode = continueWatching.get(title);
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(10, 10, 12, 10);
+            card.setBackground(shape(
+                Color.rgb(32, 34, 41), 16
+            ));
+
+            LinearLayout.LayoutParams cp =
+                new LinearLayout.LayoutParams(-1, -2);
+            cp.bottomMargin = 11;
+            content.addView(card, cp);
+
+            ImageView poster = new ImageView(this);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.setBackground(shape(Color.DKGRAY, 10));
+            poster.setClipToOutline(true);
+            card.addView(poster,
+                new LinearLayout.LayoutParams(82, 112));
+            poster.setTag(anime.image);
+            loadImage(anime.image, poster);
+
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(1);
+            info.setPadding(12, 0, 0, 0);
+            card.addView(info,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+            TextView name = label(title, 14, Color.WHITE);
+            name.setTypeface(null, 1);
+            name.setMaxLines(2);
+            info.addView(name);
+
+            info.addView(label(
+                episode == null
+                    ? "Episode belum disimpan"
+                    : "Episode " + episode,
+                11, purple
+            ));
+
+            info.addView(label(
+                anime.episodes > 0
+                    ? anime.episodes + " total episode"
+                    : "Jumlah episode belum diketahui",
+                10, Color.LTGRAY
+            ));
+
+            if (episode != null && anime.episodes > 0) {
+                int progress = Math.min(
+                    100, episode * 100 / anime.episodes
+                );
+
+                ProgressBar bar = new ProgressBar(
+                    this, null,
+                    android.R.attr.progressBarStyleHorizontal
+                );
+                bar.setMax(100);
+                bar.setProgress(progress);
+                bar.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(purple)
+                );
+                bar.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(
+                        Color.rgb(65, 66, 74)
+                    )
+                );
+
+                LinearLayout.LayoutParams bp =
+                    new LinearLayout.LayoutParams(-1, 7);
+                bp.topMargin = 12;
+                info.addView(bar, bp);
+
+                info.addView(label(
+                    progress + "%", 10, Color.LTGRAY
+                ));
+            }
+
+            card.setOnClickListener(v -> showDetail(anime));
         }
     }
 
@@ -3502,35 +3854,75 @@ content.addView(xpProgress, xpParams);
         saveContinueWatching();
     }
 
+    void statisticsScreen() {
+        start("Statistik Aktivitas");
+
+        heading("STATISTIK MENONTON");
+
+        String[] titles = {
+            "Anime Favorit", "Anime Diikuti",
+            "Riwayat Tontonan", "Total XP"
+        };
+        String[] values = {
+            String.valueOf(bookmarks.size()),
+            String.valueOf(following.size()),
+            String.valueOf(history.size()),
+            String.valueOf(getPreferences(0).getInt("profile_xp", 0))
+        };
+
+        for (int i = 0; i < titles.length; i++) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(1);
+            card.setPadding(18, 17, 18, 17);
+            card.setBackground(shape(
+                Color.rgb(31, 33, 42), 18
+            ));
+
+            TextView title = label(titles[i], 14, Color.LTGRAY);
+            card.addView(title);
+
+            TextView value = label(values[i], 27, Color.WHITE);
+            value.setTypeface(null, 1);
+            value.setPadding(0, 6, 0, 0);
+            card.addView(value);
+
+            LinearLayout.LayoutParams cp =
+                new LinearLayout.LayoutParams(-1, -2);
+            cp.setMargins(0, 5, 0, 10);
+            content.addView(card, cp);
+        }
+    }
+
+    void subscribedScreen() {
+        showList("Subscribed", following);
+    }
+
     void navigate(String name) {
-        if(name.equals("Home")) {
+        if (name.equals("Home")) {
             home();
-        } else if(name.equals("Explore")) {
+        } else if (name.equals("Jadwal")) {
+            start("Jadwal Tayang");
+            showWeeklySchedule();
+        } else if (name.equals("Subscribed")) {
+            subscribedScreen();
+        } else if (name.equals("History")) {
+            historyScreen();
+        } else if (name.equals("Statistics")) {
+            statisticsScreen();
+        } else if (name.equals("Explore")) {
             start("Explore Anime");
             heading("Discover");
             showCatalog();
-        } else if(name.equals("Bookmark")) {
-            showList("My Bookmark",bookmarks);
-        } else if(name.equals("History")) {
-            showList("Watch History",history);
-        } else if(name.equals("Jadwal")) {
-            start("Weekly Anime Schedule");
-            showWeeklySchedule();
-        } else if(name.equals("Account")) {
+        } else if (name.equals("Bookmark")) {
+            showList("Favorit", bookmarks);
+        } else if (name.equals("Account")) {
             accountScreen();
         }
 
         if (root != null) {
-            root.setTranslationX(45f);
-            root.setAlpha(0.65f);
-            root.animate()
-                .translationX(0f)
-                .alpha(1f)
-                .setDuration(280)
-                .setInterpolator(
-                    new android.view.animation.DecelerateInterpolator()
-                )
-                .start();
+            root.setAlpha(0.75f);
+            root.animate().alpha(1f).setDuration(180).start();
         }
     }
+
 }
