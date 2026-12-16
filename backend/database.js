@@ -1,6 +1,11 @@
 const { DatabaseSync } = require("node:sqlite");
+const path = require("path");
+const fs = require("fs");
 
-const db = new DatabaseSync("sailnime.db");
+const dataDir = process.env.DATA_DIR || __dirname;
+fs.mkdirSync(dataDir, { recursive: true });
+
+const db = new DatabaseSync(path.join(dataDir, "sailnime.db"));
 
 db.exec("PRAGMA journal_mode = WAL;");
 db.exec("PRAGMA foreign_keys = ON;");
